@@ -1,0 +1,52 @@
+=== Git 버전 ===
+$ git --version
+git version 2.34.1
+
+=== 이 저장소에 실제로 적용된 설정 (git config --list) ===
+$ git config --list
+credential.helper=!f() { /root/.vscode-server/bin/<MASKED>/node /tmp/vscode-remote-containers-<MASKED>.js git-credential-helper $*; }; f
+credential.helper=!f() { /root/.vscode-server/bin/<MASKED>/node /tmp/vscode-remote-containers-<MASKED>.js git-credential-helper $*; }; f
+user.email=<MASKED_EMAIL>@gmail.com
+user.name=<MASKED_OTHER_ACCOUNT>
+includeif.gitdir:/workspace/Codyssey/.path=/root/.gitconfig-jwyssey
+user.name=jwyssey
+user.email=jwkim.careers@gmail.com
+core.sshcommand=ssh -i /root/.ssh/id_ed25519_jwyssey -o IdentitiesOnly=yes
+credential.helper=
+credential.helper=store --file=/root/.git-credentials-jwyssey
+url.git@github.com:.insteadof=https://github.com/
+core.repositoryformatversion=0
+core.filemode=true
+core.bare=false
+core.logallrefupdates=true
+init.defaultbranch=main
+remote.origin.url=git@github.com:jwyssey/codyssey-mission1.git
+remote.origin.fetch=+refs/heads/*:refs/remotes/origin/*
+
+=== 커밋 작성자 / 기본 브랜치 ===
+$ git config user.name
+jwyssey
+
+$ git config user.email
+jwkim.careers@gmail.com
+
+$ git config init.defaultBranch
+main
+
+$ git branch --show-current
+main
+
+=== 원격 저장소 연결 ===
+$ git remote -v
+origin	git@github.com:jwyssey/codyssey-mission1.git (fetch)
+origin	git@github.com:jwyssey/codyssey-mission1.git (push)
+
+=== 설정 출처 — 어떤 파일이 어떤 값을 넣었는지 ===
+$ git config --show-origin --get-regexp "^(user|init|core\.sshcommand|url)\."
+file:/root/.gitconfig	user.email <MASKED_EMAIL>@gmail.com
+file:/root/.gitconfig	user.name <MASKED_OTHER_ACCOUNT>
+file:/root/.gitconfig-jwyssey	user.name jwyssey
+file:/root/.gitconfig-jwyssey	user.email jwkim.careers@gmail.com
+file:/root/.gitconfig-jwyssey	url.git@github.com:.insteadof https://github.com/
+file:.git/config	init.defaultbranch main
+

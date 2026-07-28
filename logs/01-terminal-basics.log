@@ -1,0 +1,205 @@
+
+===============================================================
+  0. 실행 환경
+===============================================================
+
+$ date
+Tue Jul 28 19:52:42 KST 2026
+
+$ uname -srm
+Linux 6.2.0-26-generic x86_64
+
+$ echo "$SHELL"
+/bin/bash
+
+$ bash --version | head -1
+GNU bash, version 5.1.16(1)-release (x86_64-pc-linux-gnu)
+
+$ id
+uid=0(root) gid=0(root) groups=0(root)
+
+
+===============================================================
+  1. 현재 위치 확인 (pwd) / 절대경로 vs 상대경로
+===============================================================
+
+$ pwd
+/workspace/Codyssey/codyssey-mission1
+
+$ cd /workspace/Codyssey
+
+$ pwd
+/workspace/Codyssey
+
+$ cd codyssey-mission1
+
+$ pwd
+/workspace/Codyssey/codyssey-mission1
+
+$ cd ..
+
+$ pwd
+/workspace/Codyssey
+
+$ cd "$HOME"
+
+$ pwd
+/root
+
+
+===============================================================
+  2. 디렉토리 생성 (mkdir) 및 이동 (cd)
+===============================================================
+
+$ rm -rf "$HOME/codyssey/practice"
+
+$ mkdir -p "$PRACTICE/src" "$PRACTICE/backup"
+
+$ cd "$PRACTICE"
+
+$ pwd
+/root/codyssey/practice
+
+
+===============================================================
+  3. 목록 확인 (ls) — 숨김 파일 포함
+===============================================================
+
+$ touch "$PRACTICE/.hidden_config"
+
+$ ls
+backup
+src
+
+$ ls -a
+.
+..
+.hidden_config
+backup
+src
+
+$ ls -la
+total 16
+drwxr-xr-x 4 root root 4096 Jul 28 19:52 .
+drwxr-xr-x 3 root root 4096 Jul 28 19:52 ..
+-rw-r--r-- 1 root root    0 Jul 28 19:52 .hidden_config
+drwxr-xr-x 2 root root 4096 Jul 28 19:52 backup
+drwxr-xr-x 2 root root 4096 Jul 28 19:52 src
+
+
+===============================================================
+  4. 빈 파일 생성 (touch) / 내용 있는 파일 생성
+===============================================================
+
+$ touch "$PRACTICE/src/empty.txt"
+
+$ printf "hello codyssey\nmission 1: dev workstation\n" > "$PRACTICE/src/notes.txt"
+
+$ ls -l "$PRACTICE/src"
+total 4
+-rw-r--r-- 1 root root  0 Jul 28 19:52 empty.txt
+-rw-r--r-- 1 root root 42 Jul 28 19:52 notes.txt
+
+
+===============================================================
+  5. 파일 내용 확인 (cat / head / wc)
+===============================================================
+
+$ cat "$PRACTICE/src/notes.txt"
+hello codyssey
+mission 1: dev workstation
+
+$ head -1 "$PRACTICE/src/notes.txt"
+hello codyssey
+
+$ wc -l "$PRACTICE/src/notes.txt"
+2 /root/codyssey/practice/src/notes.txt
+
+$ cat "$PRACTICE/src/empty.txt"
+
+$ echo "(위 cat 은 빈 파일이라 출력이 없는 것이 정상)"
+(위 cat 은 빈 파일이라 출력이 없는 것이 정상)
+
+
+===============================================================
+  6. 복사 (cp)
+===============================================================
+
+$ cp "$PRACTICE/src/notes.txt" "$PRACTICE/backup/notes_copy.txt"
+
+$ cp -r "$PRACTICE/src" "$PRACTICE/src_backup"
+
+$ ls -R "$PRACTICE"
+/root/codyssey/practice:
+backup
+src
+src_backup
+
+/root/codyssey/practice/backup:
+notes_copy.txt
+
+/root/codyssey/practice/src:
+empty.txt
+notes.txt
+
+/root/codyssey/practice/src_backup:
+empty.txt
+notes.txt
+
+
+===============================================================
+  7. 이동 / 이름 변경 (mv)
+===============================================================
+
+$ mv "$PRACTICE/backup/notes_copy.txt" "$PRACTICE/backup/notes_renamed.txt"
+
+$ ls -l "$PRACTICE/backup"
+total 4
+-rw-r--r-- 1 root root 42 Jul 28 19:52 notes_renamed.txt
+
+$ mv "$PRACTICE/src/empty.txt" "$PRACTICE/backup/"
+
+$ ls -l "$PRACTICE/src" "$PRACTICE/backup"
+/root/codyssey/practice/backup:
+total 4
+-rw-r--r-- 1 root root  0 Jul 28 19:52 empty.txt
+-rw-r--r-- 1 root root 42 Jul 28 19:52 notes_renamed.txt
+
+/root/codyssey/practice/src:
+total 4
+-rw-r--r-- 1 root root 42 Jul 28 19:52 notes.txt
+
+
+===============================================================
+  8. 삭제 (rm)
+===============================================================
+
+$ rm "$PRACTICE/backup/empty.txt"
+
+$ ls -l "$PRACTICE/backup"
+total 4
+-rw-r--r-- 1 root root 42 Jul 28 19:52 notes_renamed.txt
+
+$ rm -r "$PRACTICE/src_backup"
+
+$ ls -l "$PRACTICE"
+total 8
+drwxr-xr-x 2 root root 4096 Jul 28 19:52 backup
+drwxr-xr-x 2 root root 4096 Jul 28 19:52 src
+
+
+===============================================================
+  9. 최종 상태
+===============================================================
+
+$ find "$PRACTICE" | sort
+/root/codyssey/practice
+/root/codyssey/practice/.hidden_config
+/root/codyssey/practice/backup
+/root/codyssey/practice/backup/notes_renamed.txt
+/root/codyssey/practice/src
+/root/codyssey/practice/src/notes.txt
+
+$ echo "실습 종료 — 샌드박스 위치: $PRACTICE"
+실습 종료 — 샌드박스 위치: /root/codyssey/practice
+
