@@ -67,18 +67,29 @@
 
 ```
 codyssey-mission1/
-├── README.md                      ← 평가 대상 본체 (이 문서)
-├── .gitignore                     ← 민감정보 차단 (Public 저장소이므로 최초 커밋)
-├── scripts/                       ← 재현용 실행 스크립트
-│   ├── 01-terminal-basics.sh
-│   ├── 02-permissions.sh
-│   └── 03-git-config.sh
-├── logs/                          ← 실행 결과 원본 (명령 + 출력)
+├── README.md                          ← 평가 대상 본체 (이 문서)
+├── .gitignore                         ← 민감정보 차단 (Public 저장소이므로 최초 커밋)
+├── scripts/                           ← 재현용 실행 스크립트
+│   ├── _common.sh                     ← 공용 헬퍼 (로그 포맷, Docker 점검, 대기 함수)
+│   ├── setup-workstation.sh           ← 비고정석 머신 초기 세팅
+│   ├── 01-terminal-basics.sh          ✅ 실행 완료
+│   ├── 02-permissions.sh              ✅ 실행 완료
+│   ├── 03-git-config.sh               ✅ 실행 완료
+│   ├── 04-docker-check.sh             ⏳ 호스트에서 실행 대기
+│   ├── 05-docker-containers.sh        ⏳
+│   ├── 06-docker-build-run.sh         ⏳
+│   ├── 07-docker-mount-volume.sh      ⏳
+│   └── 08-docker-compose.sh           ⏳ (보너스)
+├── logs/                              ← 실행 결과 원본 (명령 + 출력)
 │   ├── 01-terminal-basics.log
 │   ├── 02-permissions.log
 │   └── 03-git-config.log
-├── docker/                        ← Dockerfile 및 웹 서버 소스 (예정)
-└── docs/img/                      ← 스크린샷 (예정)
+├── docker/                            ← 커스텀 이미지 재료
+│   ├── Dockerfile                     ← 커스텀 포인트 5개 (라벨/환경변수/설정/콘텐츠/헬스체크)
+│   ├── docker-compose.yml             ← 보너스: 멀티 컨테이너
+│   ├── nginx/default.conf.template    ← 환경변수로 포트를 주입하는 설정 템플릿
+│   └── site/index.html                ← 정적 콘텐츠 (바인드 마운트 실습 대상)
+└── docs/img/                          ← 스크린샷 (포트 매핑 접속 증거 등)
 ```
 
 **로그를 스크립트로 만든 이유:** 평가자가 README 를 읽고 같은 결과를 재현할 수 있어야 한다는 요구사항 때문이다.
@@ -214,25 +225,71 @@ bash: line 1: cd: .../secret_dir: Permission denied
 
 ---
 
-## 7) Docker 설치 및 점검
+## 7) Docker 파트 — 실행 대기 중
 
-⏳ **진행 예정** — 호스트 환경에서 수행. (`docker --version`, `docker info`)
+Docker 를 쓰는 항목(7~11, 보너스)은 **재료와 검증 스크립트를 모두 준비해 두고 실행만 남긴 상태**다.
+이 저장소를 클론한 뒤 아래 순서로 실행하면 각 로그가 `logs/` 에 생성된다.
 
-## 8) 컨테이너 실행 실습 (attach vs exec)
+```bash
+bash scripts/setup-workstation.sh                                       # 초기 세팅 + Docker 점검
 
-⏳ **진행 예정** — `hello-world`, `ubuntu` 진입, 종료/유지 차이 관찰.
+bash scripts/04-docker-check.sh        2>&1 | tee logs/04-docker-check.log
+bash scripts/05-docker-containers.sh   2>&1 | tee logs/05-docker-containers.log
+bash scripts/06-docker-build-run.sh    2>&1 | tee logs/06-docker-build-run.log
+bash scripts/07-docker-mount-volume.sh 2>&1 | tee logs/07-docker-mount-volume.log
+bash scripts/08-docker-compose.sh      2>&1 | tee logs/08-docker-compose.log   # 보너스
+```
 
-## 9) Dockerfile 기반 커스텀 이미지
+포트가 이미 쓰이고 있으면 앞에 붙여서 바꿀 수 있다: `PORT_A=9080 PORT_B=9081 bash scripts/06-...`
 
-⏳ **진행 예정** — 베이스 이미지 선택 근거 / 커스텀 포인트별 목적 / 빌드·실행 로그.
+| 스크립트 | 검증하는 요구사항 |
+|---|---|
+| `04-docker-check.sh` | 설치·데몬 점검, `images`/`ps -a`/`logs`/`stats`, `hello-world`, 이미지와 컨테이너의 분리 |
+| `05-docker-containers.sh` | `ubuntu` 컨테이너 실행·내부 명령, 생명주기, attach vs exec 차이 |
+| `06-docker-build-run.sh` | 커스텀 이미지 빌드, 포트 매핑 2회, 헬스체크, 환경변수로 포트 변경 |
+| `07-docker-mount-volume.sh` | 바인드 마운트 변경 전/후, 볼륨 영속성(컨테이너 삭제 전/후) |
+| `08-docker-compose.sh` | (보너스) Compose 기동/상태/로그/종료, 컨테이너 간 통신 |
+
+**손으로 해야 하는 부분**은 두 가지다. 스크립트로 자동화할 수 없어 각 스크립트가 안내 문구를 출력한다.
+
+1. **대화형 진입 및 attach 관찰** — `docker run -it ubuntu bash`, `docker attach` 후 `Ctrl+C`.
+   대화형 입력이 필요하므로 직접 실행하고 화면을 캡처한다. (`05` 스크립트 8번 섹션이 안내)
+2. **브라우저 접속 캡처** — 주소창(포트 포함)과 응답 화면이 함께 보이도록 캡처해
+   `docs/img/` 에 저장하고 아래 10번 항목에서 참조한다. (`06` 스크립트 10번 섹션이 안내)
+
+## 8) 커스텀 이미지 설계
+
+**선택한 방식:** (A) 웹 서버 베이스 이미지 활용 + 정적 콘텐츠/설정 교체
+**베이스 이미지:** `nginx:1.27-alpine`
+([`docker/Dockerfile`](docker/Dockerfile))
+
+alpine 계열을 고른 이유는 정적 파일 서빙에 데비안 계열의 추가 패키지가 필요하지 않고 이미지가 작아서다.
+태그를 `latest` 가 아니라 `1.27-alpine` 으로 **고정**한 것이 더 중요한 선택이다. `latest` 는 언제 내용이
+바뀔지 모르므로 "몇 번 실행해도 같은 환경"이라는 이번 미션의 목표와 정면으로 어긋난다.
+
+| 커스텀 포인트 | 목적 |
+|---|---|
+| `LABEL` 메타데이터 | 이미지가 무엇인지 이미지 자체에 기록. 나중에 이미지가 쌓였을 때 출처를 추적하는 근거 |
+| `ENV APP_ENV` / `NGINX_PORT` | 설정을 코드에서 분리. 재빌드 없이 `-e` 로 동작을 바꿀 수 있게 함 |
+| 기본 설정 제거 + 자체 템플릿 주입 | 베이스의 80 포트 서버 블록을 없애고 내 설정만 남김 |
+| 정적 콘텐츠 교체 | 기본 환영 페이지 → 내 페이지. 바인드 마운트 실습의 비교 대상이 됨 |
+| `HEALTHCHECK` | "실행 중"과 "정상 응답 중"은 다르다. `docker ps` 의 STATUS 로 상태 확인 |
+
+**설정 템플릿을 쓴 이유:** nginx 설정 파일은 환경 변수를 직접 읽지 못한다. 공식 nginx 이미지는 시작 시
+`/etc/nginx/templates/*.template` 을 `envsubst` 로 치환해 `conf.d/` 에 생성해 주므로, 이를 이용하면
+**컨테이너가 뜨는 순간 포트가 결정**된다. 포트를 이미지에 굽지 않고 실행 시점으로 미룬 것이다.
+
+## 9) Docker 설치 및 점검 결과
+
+⏳ 실행 후 `logs/04-docker-check.log` 발췌를 여기에 기록.
 
 ## 10) 포트 매핑 및 접속 증거
 
-⏳ **진행 예정** — 서로 다른 호스트 포트 2개로 실행, 주소창 포함 브라우저 캡처.
+⏳ 실행 후 `logs/06-docker-build-run.log` 발췌 + `docs/img/` 브라우저 캡처를 여기에 첨부.
 
 ## 11) 바인드 마운트 반영 + 볼륨 영속성
 
-⏳ **진행 예정** — 호스트 변경 전/후 비교, 컨테이너 삭제 전/후 데이터 유지 증명.
+⏳ 실행 후 `logs/07-docker-mount-volume.log` 의 변경 전/후 비교를 여기에 기록.
 
 ---
 
@@ -424,8 +481,24 @@ docker.sock 없음
 
 **확인 / 판단**
 가설 1은 성립하지 않는다. CLI 는 데몬에 명령을 전달할 뿐이라 붙을 데몬이 없으면 아무것도 못 한다.
-가설 2(DinD)는 컨테이너를 `--privileged` 로 다시 띄워야 해서 devcontainer 설정 변경과 재빌드가 필요하고,
-교육 환경의 권한 제한 취지와도 맞지 않는다.
+
+가설 2(DinD)는 이 컨테이너의 권한을 확인해 배제했다. 데몬을 띄우려면 네트워크 스택과 cgroup 을
+조작해야 해서 `CAP_SYS_ADMIN`, `CAP_NET_ADMIN` 이 필요하다.
+
+```bash
+$ grep CapEff /proc/self/status
+CapEff:	00000000a80425fb          ← Docker 기본 권한 집합. CAP_SYS_ADMIN 없음
+
+$ which iptables
+(없음)                            ← 컨테이너 네트워크를 만들 수 없다
+
+$ ls /dev/net/tun
+/dev/net/tun 없음
+```
+
+즉 "설치를 시도해 볼" 여지가 아니라 **구조적으로 불가능**하다. 컨테이너를 `--privileged` 로 다시
+띄우면 되지만 devcontainer 설정 변경과 재빌드가 필요하고, 교육 환경의 권한 제한 취지와도 맞지 않는다.
+
 가설 3(DooD)은 설치는 간단하지만 **`-v` 의 경로가 호스트 기준으로 해석**된다. 컨테이너 안에서
 `-v $(pwd)/site:/usr/share/nginx/html` 을 실행하면 그 경로를 호스트에서 찾기 때문에, 의도한 디렉토리가
 아니라 빈 디렉토리가 마운트된다. 이번 미션의 핵심 검증 항목이 바인드 마운트라 정면으로 충돌한다.
@@ -444,13 +517,23 @@ Dev Container 안에서 먼저 끝내고, 로그는 파일로 남겨 그대로 �
 ## 14) 재현 방법
 
 ```bash
-git clone git@github.com:jwyssey/codyssey-mission1.git
+git clone https://github.com/jwyssey/codyssey-mission1.git
 cd codyssey-mission1
 
+bash scripts/setup-workstation.sh     # 초기 세팅 (커밋 작성자, 자격증명 방식, Docker 점검)
+
+# Docker 없이 실행 가능
 bash scripts/01-terminal-basics.sh    # 터미널 기본 조작
 bash scripts/02-permissions.sh        # 권한 실습 (root 면 실습용 사용자 자동 생성)
 bash scripts/03-git-config.sh         # Git 설정 확인 (민감정보 마스킹 적용)
+
+# Docker 필요
+bash scripts/04-docker-check.sh       # 이하 7번 항목 참조
 ```
+
+`setup-workstation.sh` 는 **`--global` 설정을 건드리지 않는다.** 교육장 PC 가 비고정석·초기화 환경이라
+매번 같은 세팅을 반복해야 하는데, 공용 머신의 전역 설정을 바꾸면 다음 사용자에게 그대로 남기 때문이다.
+모든 설정을 이 저장소 범위로만 적용하고, 자격증명은 디스크가 아닌 메모리 캐시에만 두도록 구성했다.
 
 **환경 의존성 안내**
 
