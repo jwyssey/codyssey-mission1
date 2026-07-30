@@ -74,6 +74,20 @@ head2 "6. 실습 스크립트 실행 권한"
 chmod 755 scripts/*.sh 2>/dev/null || true
 ok "scripts/*.sh 실행 권한 설정 완료"
 
+head2 "7. (선택) Claude Code CLI"
+# 여기서는 감지와 안내만 한다. 설치는 09-claude-setup.sh 에서 명시적으로 실행한다.
+#
+# 이 스크립트의 나머지 항목은 전부 저장소 범위 안에서만 동작하는데, Claude Code 는
+# $HOME 에 설치되고 로그인 토큰이 로그인 키체인에 영구 저장된다. 3번 항목에서
+# git 자격증명을 일부러 디스크에 남기지 않게 해놓고 여기서 토큰을 남기면 앞뒤가 안 맞는다.
+# 그래서 "초기 세팅에 자동으로 딸려오는 것" 이 아니라 별도 선택 항목으로 분리했다.
+if command -v claude >/dev/null 2>&1 || [ -x "$HOME/.local/bin/claude" ]; then
+  ok "claude 설치됨 — 상태 확인: bash scripts/09-claude-setup.sh status"
+else
+  info "미설치. 필요하면: bash scripts/09-claude-setup.sh"
+  info "미션1 평가 항목은 아니다. 실행하지 않아도 01~08 재현에는 영향이 없다."
+fi
+
 cat <<EOF
 
 ============================================================
@@ -87,10 +101,14 @@ cat <<EOF
       bash scripts/07-docker-mount-volume.sh 2>&1 | tee logs/07-docker-mount-volume.log
       bash scripts/08-docker-compose.sh      2>&1 | tee logs/08-docker-compose.log
 
+  선택 (평가 항목 아님):
+      bash scripts/09-claude-setup.sh        # Claude Code CLI 설치 / 인증
+
   ⚠️  퇴실 전 정리 (공용 머신이므로 반드시)
       git credential-cache exit                      # 메모리에 있는 토큰 파기
       docker rm -f \$(docker ps -aq --filter 'name=^m1-') 2>/dev/null
       docker compose -f docker/docker-compose.yml down 2>/dev/null
+      bash scripts/09-claude-setup.sh cleanup --purge  # 09 를 실행했다면 (토큰·기록·설치본 제거)
       cd .. && rm -rf codyssey-mission1              # 작업 폴더 삭제
       security find-internet-password -s github.com  # (macOS) 키체인에 남은 것 확인
 

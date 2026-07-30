@@ -90,7 +90,8 @@ codyssey-mission1/
 │   ├── 05-docker-containers.sh        ⏳
 │   ├── 06-docker-build-run.sh         ⏳
 │   ├── 07-docker-mount-volume.sh      ⏳
-│   └── 08-docker-compose.sh           ⏳ (보너스)
+│   ├── 08-docker-compose.sh           ⏳ (보너스)
+│   └── 09-claude-setup.sh             ➕ 선택 — 평가 항목 아님
 ├── logs/                              ← 실행 결과 원본 (명령 + 출력)
 │   ├── 01-terminal-basics.log
 │   ├── 02-permissions.log
@@ -540,6 +541,20 @@ bash scripts/03-git-config.sh         # Git 설정 확인 (민감정보 마스�
 
 # Docker 필요
 bash scripts/04-docker-check.sh       # 이하 7번 항목 참조
+
+# 선택 — 미션1 평가 항목이 아니다 (개발 보조 도구)
+bash scripts/09-claude-setup.sh        # Claude Code CLI 설치 / 인증
+bash scripts/09-claude-setup.sh status # 상태만 확인
+```
+
+`09-claude-setup.sh` **만 예외적으로 `$HOME` 을 건드린다.** 나머지 스크립트는 저장소 범위 밖을
+바꾸지 않지만, Claude Code 는 `~/.local` 에 설치되고 로그인 토큰이 macOS 로그인 키체인에
+영구 저장된다 — 위에서 git 자격증명을 일부러 디스크에 남기지 않게 해둔 것과 정면으로 충돌한다.
+그래서 `setup-workstation.sh` 에 자동으로 딸려오게 하지 않고 별도 스크립트로 분리했고,
+설치 전 확인을 받으며, 같은 스크립트에 퇴실용 정리 명령을 함께 넣었다.
+
+```bash
+bash scripts/09-claude-setup.sh cleanup --purge   # 로그아웃 + 기록/설정/설치본 제거
 ```
 
 `setup-workstation.sh` 는 **`--global` 설정을 건드리지 않는다.** 교육장 PC 가 비고정석·초기화 환경이라
@@ -577,5 +592,9 @@ bash scripts/04-docker-check.sh       # 이하 7번 항목 참조
   (`scripts/04-docker-check.sh` 상단 주석에 근거를 기록)
 - macOS/Linux 의 홈 디렉토리 경로(`/Users/<이름>`, `/home/<이름>`)도 계정명이 드러나므로
   `03-git-config.sh` 의 `mask()` 에서 치환한다.
+- **`claude auth status` 출력도 마스킹한다.** 이 명령은 로그인 이메일·조직 ID·조직명을 JSON 으로
+  그대로 뱉는다. 확인하려는 것은 "로그인됐는가 / 어떤 방식인가" 이지 계정 자체가 아니므로,
+  `09-claude-setup.sh` 의 `mask_auth()` 가 해당 필드와 이메일 형태 문자열을 치환한 뒤 출력한다.
+  홈 디렉토리 절대경로도 `~` 로 줄여서 출력한다.
 - SSH **개인키는 저장소에 포함하지 않는다.** `.gitignore` 에 `id_ed25519*` 를 넣어 차단했고,
   문서에는 공개키 지문과 인증 성공 출력만 남겼다.
