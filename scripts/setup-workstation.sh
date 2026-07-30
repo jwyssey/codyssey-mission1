@@ -105,11 +105,12 @@ cat <<EOF
       bash scripts/09-claude-setup.sh        # Claude Code CLI 설치 / 인증
 
   ⚠️  퇴실 전 정리 (공용 머신이므로 반드시)
-      git credential-cache exit                      # 메모리에 있는 토큰 파기
-      docker rm -f \$(docker ps -aq --filter 'name=^m1-') 2>/dev/null
-      docker compose -f docker/docker-compose.yml down 2>/dev/null
-      bash scripts/09-claude-setup.sh cleanup --purge  # 09 를 실행했다면 (토큰·기록·설치본 제거)
-      cd .. && rm -rf codyssey-mission1              # 작업 폴더 삭제
-      security find-internet-password -s github.com  # (macOS) 키체인에 남은 것 확인
+      bash scripts/exit.sh --dry-run    # 무엇을 지울지 먼저 확인
+      bash scripts/exit.sh              # 토큰·기록·컨테이너·실습파일 일괄 정리
+      bash scripts/exit.sh --all        # 작업 폴더까지 (커밋·푸시가 끝났을 때만 동작한다)
+
+      위 스크립트가 하는 일: credential-cache 종료 / m1- 컨테이너·볼륨·compose 정리 /
+      Claude Code 로그아웃·기록 삭제 / SSH 개인키 삭제 / 키체인 잔여 확인.
+      손으로 하나씩 하면 반드시 빠뜨리므로 순서까지 스크립트에 고정해 뒀다.
 
 EOF

@@ -250,7 +250,8 @@ do_install() {
       claude doctor          # 설치 상태 점검
 
   ⚠️  공용 머신이라면 퇴실 전에:
-      bash scripts/09-claude-setup.sh cleanup --purge
+      bash scripts/09-claude-setup.sh cleanup --purge   # Claude Code 만 정리
+      bash scripts/exit.sh                             # 이것까지 포함한 퇴실 정리 전체
 
 EOF
 }
