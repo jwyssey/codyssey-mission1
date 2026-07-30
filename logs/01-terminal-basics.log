@@ -4,7 +4,7 @@
 ===============================================================
 
 $ date
-Tue Jul 28 19:52:42 KST 2026
+Thu Jul 30 17:31:01 KST 2026
 
 $ uname -srm
 Linux 6.2.0-26-generic x86_64
@@ -26,12 +26,7 @@ uid=0(root) gid=0(root) groups=0(root)
 $ pwd
 /workspace/Codyssey/codyssey-mission1
 
-$ cd /workspace/Codyssey
-
-$ pwd
-/workspace/Codyssey
-
-$ cd codyssey-mission1
+$ cd "$REPO_ROOT"
 
 $ pwd
 /workspace/Codyssey/codyssey-mission1
@@ -40,6 +35,26 @@ $ cd ..
 
 $ pwd
 /workspace/Codyssey
+
+$ cd "$REPO_NAME"
+
+$ pwd
+/workspace/Codyssey/codyssey-mission1
+
+$ cd "$REPO_PARENT"
+
+$ pwd
+/workspace/Codyssey
+
+── 같은 'cd codyssey-mission1' 명령이라도, 현재 위치가 /workspace/Codyssey 일 때만 성공한다.
+   다른 위치에서 실행하면 그런 디렉토리가 없다는 오류가 난다:
+
+$ cd "$HOME" && cd "$REPO_NAME"
+scripts/_common.sh: line 9: cd: codyssey-mission1: No such file or directory
+(exit code: 1)
+
+$ pwd
+/root
 
 $ cd "$HOME"
 
@@ -51,7 +66,7 @@ $ pwd
   2. 디렉토리 생성 (mkdir) 및 이동 (cd)
 ===============================================================
 
-$ rm -rf "$HOME/codyssey/practice"
+$ rm -rf "$PRACTICE"
 
 $ mkdir -p "$PRACTICE/src" "$PRACTICE/backup"
 
@@ -80,11 +95,11 @@ src
 
 $ ls -la
 total 16
-drwxr-xr-x 4 root root 4096 Jul 28 19:52 .
-drwxr-xr-x 3 root root 4096 Jul 28 19:52 ..
--rw-r--r-- 1 root root    0 Jul 28 19:52 .hidden_config
-drwxr-xr-x 2 root root 4096 Jul 28 19:52 backup
-drwxr-xr-x 2 root root 4096 Jul 28 19:52 src
+drwxr-xr-x 4 root root 4096 Jul 30 17:31 .
+drwxr-xr-x 3 root root 4096 Jul 30 17:31 ..
+-rw-r--r-- 1 root root    0 Jul 30 17:31 .hidden_config
+drwxr-xr-x 2 root root 4096 Jul 30 17:31 backup
+drwxr-xr-x 2 root root 4096 Jul 30 17:31 src
 
 
 ===============================================================
@@ -97,8 +112,8 @@ $ printf "hello codyssey\nmission 1: dev workstation\n" > "$PRACTICE/src/notes.t
 
 $ ls -l "$PRACTICE/src"
 total 4
--rw-r--r-- 1 root root  0 Jul 28 19:52 empty.txt
--rw-r--r-- 1 root root 42 Jul 28 19:52 notes.txt
+-rw-r--r-- 1 root root  0 Jul 30 17:31 empty.txt
+-rw-r--r-- 1 root root 42 Jul 30 17:31 notes.txt
 
 
 ===============================================================
@@ -155,19 +170,19 @@ $ mv "$PRACTICE/backup/notes_copy.txt" "$PRACTICE/backup/notes_renamed.txt"
 
 $ ls -l "$PRACTICE/backup"
 total 4
--rw-r--r-- 1 root root 42 Jul 28 19:52 notes_renamed.txt
+-rw-r--r-- 1 root root 42 Jul 30 17:31 notes_renamed.txt
 
 $ mv "$PRACTICE/src/empty.txt" "$PRACTICE/backup/"
 
 $ ls -l "$PRACTICE/src" "$PRACTICE/backup"
 /root/codyssey/practice/backup:
 total 4
--rw-r--r-- 1 root root  0 Jul 28 19:52 empty.txt
--rw-r--r-- 1 root root 42 Jul 28 19:52 notes_renamed.txt
+-rw-r--r-- 1 root root  0 Jul 30 17:31 empty.txt
+-rw-r--r-- 1 root root 42 Jul 30 17:31 notes_renamed.txt
 
 /root/codyssey/practice/src:
 total 4
--rw-r--r-- 1 root root 42 Jul 28 19:52 notes.txt
+-rw-r--r-- 1 root root 42 Jul 30 17:31 notes.txt
 
 
 ===============================================================
@@ -178,14 +193,14 @@ $ rm "$PRACTICE/backup/empty.txt"
 
 $ ls -l "$PRACTICE/backup"
 total 4
--rw-r--r-- 1 root root 42 Jul 28 19:52 notes_renamed.txt
+-rw-r--r-- 1 root root 42 Jul 30 17:31 notes_renamed.txt
 
 $ rm -r "$PRACTICE/src_backup"
 
 $ ls -l "$PRACTICE"
 total 8
-drwxr-xr-x 2 root root 4096 Jul 28 19:52 backup
-drwxr-xr-x 2 root root 4096 Jul 28 19:52 src
+drwxr-xr-x 2 root root 4096 Jul 30 17:31 backup
+drwxr-xr-x 2 root root 4096 Jul 30 17:31 src
 
 
 ===============================================================

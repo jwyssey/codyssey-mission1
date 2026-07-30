@@ -26,6 +26,26 @@ note() {
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DOCKER_DIR="$REPO_ROOT/docker"
 
+# ── OS 차이 흡수 ────────────────────────────────────────────────────────
+# 이 스크립트들은 Linux 와 macOS 양쪽에서 동작해야 한다.
+# macOS 는 BSD 계열 도구를 쓰므로 옵션이 다른 것들이 있다.
+case "$(uname -s)" in
+  Darwin) IS_MACOS=1 ;;
+  *)      IS_MACOS=0 ;;
+esac
+
+# 파일/디렉토리의 권한을 "숫자표기 기호표기 경로" 형식으로 출력한다.
+#   GNU coreutils : stat -c "%a %A %n"
+#   macOS (BSD)   : stat -f "%OLp %Sp %N"
+# 같은 정보를 보여주지만 옵션 문자가 완전히 다르다.
+perm() {
+  if [ "$IS_MACOS" -eq 1 ]; then
+    stat -f "%OLp %Sp %N" "$@"
+  else
+    stat -c "%a %A %n" "$@"
+  fi
+}
+
 # Docker 가 실제로 쓸 수 있는 상태인지 먼저 확인한다.
 # CLI 가 있어도 데몬이 안 떠 있으면 아무것도 못 하므로 둘을 나눠서 본다.
 require_docker() {

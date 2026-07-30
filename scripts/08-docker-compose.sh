@@ -45,8 +45,9 @@ run "curl -s http://localhost:${HOST_PORT}/ | grep -o 'CONTENT VERSION [0-9]*'"
 
 section "5. 컨테이너 간 네트워크 통신 (서비스 디스커버리)"
 note "Compose 는 프로젝트 전용 네트워크를 자동으로 만들고, 서비스 이름을 호스트명으로 등록한다."
-note "프로젝트 이름은 기본적으로 디렉토리 이름(docker)에서 따온다."
-run 'docker network ls --filter "name=default"'
+note "프로젝트 이름은 기본적으로 디렉토리 이름(docker)에서 따오므로 네트워크는 docker_default 가 된다."
+note "(다른 프로젝트의 네트워크가 노출되지 않도록 이 프로젝트 것만 조회한다)"
+run 'docker network ls --filter "name=docker_default"'
 
 note "[테스트 1] cache 컨테이너에서 'web' 이라는 이름으로 웹 서버에 HTTP 요청을 보낸다."
 note "IP 를 전혀 모르는 상태에서 서비스 이름만으로 접근한다 — 이것이 서비스 디스커버리다."

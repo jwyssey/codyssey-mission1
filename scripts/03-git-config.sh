@@ -37,6 +37,8 @@ mask() {
     ${OTHER_NAME:+-e "s#${OTHER_NAME}#<MASKED_OTHER_ACCOUNT>#g"} \
     -e 's#(vscode-remote-containers-)[0-9a-f-]+#\1<MASKED>#g' \
     -e 's#(\.vscode-server/bin/)[0-9a-f]+#\1<MASKED>#g' \
+    -e 's#/Users/[^/[:space:]]+#/Users/<MASKED_USER>#g' \
+    -e 's#/home/[^/[:space:]]+#/home/<MASKED_USER>#g' \
     -e 's#(gh[pousr]_)[A-Za-z0-9]+#\1<MASKED_TOKEN>#g' \
     -e 's#github_pat_[A-Za-z0-9_]+#github_pat_<MASKED_TOKEN>#g' \
     -e 's#[a-zA-Z0-9._%+-]+@([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})#<MASKED_EMAIL>@\1#g' \

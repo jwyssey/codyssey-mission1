@@ -6,11 +6,15 @@
 $ id
 uid=0(root) gid=0(root) groups=0(root)
 
+$ uname -srm
+Linux 6.2.0-26-generic x86_64
+
 root 로 실행 중이다. root 는 파일 권한 검사를 우회하므로(CAP_DAC_OVERRIDE)
 '권한이 없어서 실패하는' 장면을 재현할 수 없다.
 따라서 실습용 일반 사용자 'codyssey_test' 를 만들어 그 사용자로 접근을 시도한다.
 
 $ id "$TEST_USER" 2>/dev/null || useradd -m -s /bin/bash "$TEST_USER"
+uid=1000(codyssey_test) gid=1000(codyssey_test) groups=1000(codyssey_test)
 
 $ id "$TEST_USER"
 uid=1000(codyssey_test) gid=1000(codyssey_test) groups=1000(codyssey_test)
@@ -30,6 +34,10 @@ uid=1000(codyssey_test) gid=1000(codyssey_test) groups=1000(codyssey_test)
 
   755 = 7(4+2+1)=rwx / 5(4+0+1)=r-x / 5(4+0+1)=r-x  → 소유자만 수정, 나머지는 읽기+실행
   644 = 6(4+2+0)=rw- / 4(4+0+0)=r-- / 4(4+0+0)=r--  → 소유자만 수정, 나머지는 읽기만
+
+  적용 순서: 접근하는 사용자가 소유자면 user 자리만 본다. 소유자가 아니고 그룹이
+  일치하면 group 자리만, 둘 다 아니면 others 자리만 본다. 앞 자리에서 결정되면
+  뒤 자리는 보지 않는다 — 그래서 소유자여도 user 자리에 x 가 없으면 실행할 수 없다.
 
   파일과 디렉토리에서 x 의 의미가 다르다는 점이 핵심이다.
     파일의 x  = 실행할 수 있다
@@ -52,10 +60,10 @@ $ chmod 755 "$PERM_DIR"
 
 $ ls -la "$PERM_DIR"
 total 16
-drwxr-xr-x 3 root root 4096 Jul 28 19:52 .
-drwxr-xr-x 3 root root 4096 Jul 28 19:52 ..
--rw-r--r-- 1 root root   54 Jul 28 19:52 hello.sh
-drwxr-xr-x 2 root root 4096 Jul 28 19:52 secret_dir
+drwxr-xr-x 3 root root 4096 Jul 30 17:31 .
+drwxr-xr-x 3 root root 4096 Jul 30 17:31 ..
+-rw-r--r-- 1 root root   54 Jul 30 17:31 hello.sh
+drwxr-xr-x 2 root root 4096 Jul 30 17:31 secret_dir
 
 
 ===============================================================
@@ -64,10 +72,10 @@ drwxr-xr-x 2 root root 4096 Jul 28 19:52 secret_dir
 
 $ chmod 644 "$PERM_DIR/hello.sh"
 
-$ stat -c "%a %A %n" "$PERM_DIR/hello.sh"
+$ perm "$PERM_DIR/hello.sh"
 644 -rw-r--r-- /tmp/codyssey/permission-practice/hello.sh
 
-→ others 에 x 가 없다. 읽을 수는 있지만 실행할 수는 없어야 한다.
+→ x 가 없다. 읽을 수는 있지만 실행할 수는 없어야 한다.
 
 $ [codyssey_test 사용자] cat /tmp/codyssey/permission-practice/hello.sh
 #!/usr/bin/env bash
@@ -84,10 +92,10 @@ bash: line 1: /tmp/codyssey/permission-practice/hello.sh: Permission denied
 
 $ chmod 755 "$PERM_DIR/hello.sh"
 
-$ stat -c "%a %A %n" "$PERM_DIR/hello.sh"
+$ perm "$PERM_DIR/hello.sh"
 755 -rwxr-xr-x /tmp/codyssey/permission-practice/hello.sh
 
-→ others 에 x 가 생겼다. 같은 명령이 이제 성공해야 한다.
+→ x 가 생겼다. 파일 내용은 그대로인데 같은 명령이 이제 성공한다.
 
 $ [codyssey_test 사용자] /tmp/codyssey/permission-practice/hello.sh
 스크립트 실행 성공
@@ -99,7 +107,7 @@ $ [codyssey_test 사용자] /tmp/codyssey/permission-practice/hello.sh
 
 $ chmod 000 "$PERM_DIR/hello.sh"
 
-$ stat -c "%a %A %n" "$PERM_DIR/hello.sh"
+$ perm "$PERM_DIR/hello.sh"
 0 ---------- /tmp/codyssey/permission-practice/hello.sh
 
 $ [codyssey_test 사용자] cat /tmp/codyssey/permission-practice/hello.sh
@@ -108,7 +116,7 @@ cat: /tmp/codyssey/permission-practice/hello.sh: Permission denied
 
 $ chmod 755 "$PERM_DIR/hello.sh"
 
-$ stat -c "%a %A %n" "$PERM_DIR/hello.sh"
+$ perm "$PERM_DIR/hello.sh"
 755 -rwxr-xr-x /tmp/codyssey/permission-practice/hello.sh
 
 
@@ -118,7 +126,7 @@ $ stat -c "%a %A %n" "$PERM_DIR/hello.sh"
 
 $ chmod 755 "$PERM_DIR/secret_dir"
 
-$ stat -c "%a %A %n" "$PERM_DIR/secret_dir"
+$ perm "$PERM_DIR/secret_dir"
 755 drwxr-xr-x /tmp/codyssey/permission-practice/secret_dir
 
 $ [codyssey_test 사용자] ls /tmp/codyssey/permission-practice/secret_dir
@@ -132,12 +140,12 @@ $ [codyssey_test 사용자] cd /tmp/codyssey/permission-practice/secret_dir && p
 
 
 ===============================================================
-  4-B. 디렉토리 권한 실험 — [변경 후] 644 (rw-r--r--), x 제거
+  4-B. 디렉토리 권한 실험 — [변경 후] 644 (rw-r--r--), x 만 제거
 ===============================================================
 
 $ chmod 644 "$PERM_DIR/secret_dir"
 
-$ stat -c "%a %A %n" "$PERM_DIR/secret_dir"
+$ perm "$PERM_DIR/secret_dir"
 644 drw-r--r-- /tmp/codyssey/permission-practice/secret_dir
 
 → r 은 남아 있어서 "이름 목록"은 읽을 수 있지만, x 가 없어 경로를 통과하지 못한다.
@@ -162,25 +170,28 @@ bash: line 1: cd: /tmp/codyssey/permission-practice/secret_dir: Permission denie
 
 
 ===============================================================
-  4-C. 디렉토리 권한 실험 — [변경 후] 700 (rwx------), 소유자 전용
+  4-C. 디렉토리 권한 실험 — [변경 후] 000 (----------), 모든 권한 제거
 ===============================================================
 
-$ chmod 700 "$PERM_DIR/secret_dir"
+$ chmod 000 "$PERM_DIR/secret_dir"
 
-$ stat -c "%a %A %n" "$PERM_DIR/secret_dir"
-700 drwx------ /tmp/codyssey/permission-practice/secret_dir
+$ perm "$PERM_DIR/secret_dir"
+0 d--------- /tmp/codyssey/permission-practice/secret_dir
 
-→ others 에 아무 권한도 없다. 목록 조회조차 안 된다.
+→ r 도 x 도 없다. 이름 목록 조회조차 되지 않는다.
 
 $ [codyssey_test 사용자] ls /tmp/codyssey/permission-practice/secret_dir
 ls: cannot open directory '/tmp/codyssey/permission-practice/secret_dir': Permission denied
 (exit code: 2)
 
-반면 소유자(root)는 동일한 명령이 성공한다:
+반면 실행 주체인 root 는 동일한 명령이 성공한다 — 권한 검사를 우회하기 때문이다:
 
 $ ls -l "$PERM_DIR/secret_dir"
 total 4
--rw-r--r-- 1 root root 36 Jul 28 19:52 inside.txt
+-rw-r--r-- 1 root root 36 Jul 30 17:31 inside.txt
+
+→ 같은 디렉토리, 같은 권한(000), 다른 사용자. 결과가 갈린다.
+  권한은 "파일에 적힌 값"만으로 결정되지 않고 "누가 접근하는가"가 함께 작용한다.
 
 
 ===============================================================
@@ -189,16 +200,16 @@ total 4
 
 $ chmod 755 "$PERM_DIR/secret_dir"
 
-$ stat -c "%a %A %n" "$PERM_DIR" "$PERM_DIR/hello.sh" "$PERM_DIR/secret_dir"
+$ perm "$PERM_DIR" "$PERM_DIR/hello.sh" "$PERM_DIR/secret_dir"
 755 drwxr-xr-x /tmp/codyssey/permission-practice
 755 -rwxr-xr-x /tmp/codyssey/permission-practice/hello.sh
 755 drwxr-xr-x /tmp/codyssey/permission-practice/secret_dir
 
 $ ls -la "$PERM_DIR"
 total 16
-drwxr-xr-x 3 root root 4096 Jul 28 19:52 .
-drwxr-xr-x 3 root root 4096 Jul 28 19:52 ..
--rwxr-xr-x 1 root root   54 Jul 28 19:52 hello.sh
-drwxr-xr-x 2 root root 4096 Jul 28 19:52 secret_dir
+drwxr-xr-x 3 root root 4096 Jul 30 17:31 .
+drwxr-xr-x 3 root root 4096 Jul 30 17:31 ..
+-rwxr-xr-x 1 root root   54 Jul 30 17:31 hello.sh
+drwxr-xr-x 2 root root 4096 Jul 30 17:31 secret_dir
 
 실습 종료 — 샌드박스 위치: /tmp/codyssey/permission-practice

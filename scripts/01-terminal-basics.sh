@@ -7,27 +7,14 @@
 # 이 스크립트는 실습용 샌드박스($HOME/codyssey/practice)에서만 동작하며
 # 저장소 파일이나 시스템 파일을 건드리지 않습니다. 실행할 때마다 샌드박스를
 # 새로 만들기 때문에 몇 번을 돌려도 같은 결과가 나옵니다(재현성).
+#
+# Linux / macOS 양쪽에서 동작합니다. 특정 머신의 절대경로를 하드코딩하지 않고
+# 저장소 위치를 스크립트가 스스로 찾아 쓰기 때문입니다.
 
 set -u
+source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 
 PRACTICE="$HOME/codyssey/practice"
-
-# 명령 입력과 출력을 함께 남기기 위한 헬퍼.
-# 과제 요구사항: "캡처/로그에는 명령어 입력과 출력 결과가 함께 포함되어야 한다"
-run() {
-  printf '$ %s\n' "$*"
-  eval "$@"
-  local rc=$?
-  [ "$rc" -ne 0 ] && printf '(exit code: %d)\n' "$rc"
-  printf '\n'
-  return 0
-}
-
-section() {
-  printf '\n===============================================================\n'
-  printf '  %s\n' "$1"
-  printf '===============================================================\n\n'
-}
 
 section "0. 실행 환경"
 run 'date'
@@ -39,18 +26,31 @@ run 'id'
 section "1. 현재 위치 확인 (pwd) / 절대경로 vs 상대경로"
 # 절대경로: / 로 시작. 어디서 실행하든 항상 같은 곳을 가리킨다.
 # 상대경로: 현재 위치를 기준으로 해석. 같은 명령이어도 위치에 따라 결과가 달라진다.
+#
+# REPO_ROOT 와 REPO_NAME 은 _common.sh 가 스크립트 위치로부터 계산한 값이다.
+# 여기에 특정 PC 의 경로를 적어두면 다른 머신에서 그대로 깨지기 때문이다.
+REPO_NAME="$(basename "$REPO_ROOT")"
+REPO_PARENT="$(dirname "$REPO_ROOT")"
+
 run 'pwd'
-run 'cd /workspace/Codyssey'            # 절대경로 이동
-run 'pwd'
-run 'cd codyssey-mission1'              # 상대경로 이동 (현재 위치 기준)
+run 'cd "$REPO_ROOT"'                   # 절대경로 이동 — 어디서 실행해도 같은 곳
 run 'pwd'
 run 'cd ..'                             # .. = 부모 디렉토리 (상대경로)
+run 'pwd'
+run 'cd "$REPO_NAME"'                   # 상대경로 이동 — 현재 위치 기준으로 해석
+run 'pwd'
+run 'cd "$REPO_PARENT"'
+run 'pwd'
+echo "── 같은 'cd $REPO_NAME' 명령이라도, 현재 위치가 $REPO_PARENT 일 때만 성공한다."
+echo "   다른 위치에서 실행하면 그런 디렉토리가 없다는 오류가 난다:"
+printf '\n'
+run 'cd "$HOME" && cd "$REPO_NAME"'     # 홈에서 같은 상대경로를 시도 — 실패한다
 run 'pwd'
 run 'cd "$HOME"'                        # $HOME 도 절대경로로 확장된다
 run 'pwd'
 
 section "2. 디렉토리 생성 (mkdir) 및 이동 (cd)"
-run 'rm -rf "$HOME/codyssey/practice"'  # 재실행 시 깨끗한 상태에서 시작
+run 'rm -rf "$PRACTICE"'                # 재실행 시 깨끗한 상태에서 시작
 run 'mkdir -p "$PRACTICE/src" "$PRACTICE/backup"'   # -p: 중간 경로까지 한 번에
 run 'cd "$PRACTICE"'
 run 'pwd'
