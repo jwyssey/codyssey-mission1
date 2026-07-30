@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Codyssey 미션1 — 커스텀 웹 서버</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body {
+      margin: 0; min-height: 100vh;
+      display: grid; place-items: center;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      background: #0f172a; color: #e2e8f0;
+    }
+    .card {
+      max-width: 34rem; padding: 2.5rem 3rem; border-radius: 14px;
+      background: #1e293b; border: 1px solid #334155; text-align: center;
+    }
+    h1 { margin: 0 0 .5rem; font-size: 1.6rem; letter-spacing: -.02em; }
+    .badge {
+      display: inline-block; margin-bottom: 1.5rem;
+      padding: .25rem .7rem; border-radius: 999px;
+      background: #1d4ed8; color: #fff; font-size: .78rem; font-weight: 600;
+    }
+    dl { margin: 0; text-align: left; font-size: .9rem; }
+    dt { color: #94a3b8; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; }
+    dd { margin: .15rem 0 1rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .marker { font-size: 1.05rem; font-weight: 700; color: #4ade80; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="badge">CONTENT VERSION 1</span>
+    <h1>커스텀 웹 서버가 응답했습니다</h1>
+    <p class="marker">이미지에 포함된 원본 콘텐츠</p>
+    <dl>
+      <dt>베이스 이미지</dt>
+      <dd>nginx:1.27-alpine</dd>
+      <dt>미션</dt>
+      <dd>코디세이 입학연수 · 미션1 개발 워크스테이션</dd>
+      <dt>확인 포인트</dt>
+      <dd>주소창의 포트 번호가 -p 로 지정한 호스트 포트인지 확인</dd>
+    </dl>
+  </div>
+</body>
+</html>

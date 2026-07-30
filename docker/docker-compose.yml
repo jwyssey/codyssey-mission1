@@ -1,0 +1,39 @@
+# 보너스 과제 — Docker Compose
+#
+# 같은 결과를 docker run 으로 만들려면 이렇게 된다:
+#   docker run -d --name web -p 8082:8080 -e APP_ENV=compose \
+#     -v "$(pwd)/site:/usr/share/nginx/html:ro" codyssey-web:1.0
+#   docker run -d --name cache redis:7-alpine redis-server --save ""
+#   docker network create ... (연결까지 직접)
+#
+# 명령이 길어지면 "지난번에 어떤 옵션으로 띄웠는지" 를 사람이 기억해야 한다.
+# Compose 는 그 실행 설정을 파일로 고정해 버전관리 대상으로 만든다.
+# 즉 실행 방법 자체가 문서가 되고, 팀원 누구나 `docker compose up -d` 한 줄로 같은 환경을 얻는다.
+
+services:
+  web:
+    build: .
+    image: codyssey-web:1.0
+    container_name: m1-compose-web
+    # 호스트 포트만 환경변수로 바꿀 수 있게 했다. 교육장 PC 에서 8082 가
+    # 이미 쓰이고 있으면 HOST_PORT=9082 docker compose up -d 로 피할 수 있다.
+    ports:
+      - "${HOST_PORT:-8082}:8080"
+    environment:
+      APP_ENV: compose
+      NGINX_PORT: "8080"
+    volumes:
+      # 읽기 전용(:ro)으로 붙였다. 웹 서버가 콘텐츠를 수정할 이유가 없으므로
+      # 쓰기 권한을 주지 않는 것이 안전하다.
+      - ./site:/usr/share/nginx/html:ro
+    restart: unless-stopped
+
+  # 보조 서비스. 컨테이너 간 통신 확인용으로 붙였다.
+  # Compose 가 자동으로 만드는 네트워크 안에서 서비스 이름(cache)이
+  # 그대로 호스트명이 된다 — 이것이 서비스 디스커버리다.
+  cache:
+    image: redis:7-alpine
+    container_name: m1-compose-cache
+    # --save "" : 디스크 저장 비활성화. 이 실습에서는 영속성이 필요 없다.
+    command: ["redis-server", "--save", ""]
+    restart: unless-stopped

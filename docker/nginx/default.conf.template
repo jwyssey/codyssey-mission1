@@ -1,0 +1,29 @@
+# nginx 서버 블록 템플릿
+#
+# 컨테이너가 시작될 때 공식 nginx 이미지의 엔트리포인트가 envsubst 로
+# ${NGINX_PORT} 를 실제 값으로 치환한 뒤 /etc/nginx/conf.d/default.conf 로 생성한다.
+#
+# 주의: nginx 자체 변수는 $uri 처럼 중괄호 없이 쓴다.
+#       ${uri} 로 쓰면 envsubst 가 먼저 빈 값으로 치환해버려 설정이 깨진다.
+
+server {
+    listen       ${NGINX_PORT};
+    server_name  localhost;
+
+    # 응답에 어떤 컨테이너가 처리했는지 표시 — 포트 매핑 실습에서
+    # 서로 다른 호스트 포트가 각각 다른 컨테이너로 가는지 확인하는 데 쓴다.
+    add_header X-Served-By $hostname always;
+    add_header X-App-Env   "${APP_ENV}" always;
+
+    location / {
+        root  /usr/share/nginx/html;
+        index index.html;
+    }
+
+    # 헬스체크 전용 엔드포인트 (HEALTHCHECK 가 호출한다)
+    location /healthz {
+        access_log off;
+        add_header Content-Type text/plain always;
+        return 200 "ok\n";
+    }
+}
