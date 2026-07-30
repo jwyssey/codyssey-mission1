@@ -23,6 +23,10 @@ run 'docker --version'
 require_docker || exit 1
 run 'docker compose version || docker-compose --version'
 
+# 05~07 과 마찬가지로 시작 시점을 맞춘다. 이전 실행이나 다른 스크립트가 남긴 m1- 컨테이너가
+# 있으면 아래 "시작 시점 목록" 과 stats 출력이 실행할 때마다 달라져 로그를 비교할 수 없다.
+cleanup_m1
+
 section "1. docker info — 데몬 상태 요약"
 note "전체 출력이 길어서 핵심 항목만 추린다. 원본 전체는 docker info 로 확인 가능."
 run 'docker info --format "Server Version: {{.ServerVersion}}
@@ -71,9 +75,10 @@ note "정말 고정하려면 다이제스트(sha256:...)를 써야 한다."
 
 section "7. 리소스 사용량 확인 (docker stats)"
 note "stats 는 기본이 실시간 갱신 모드다. 로그로 남기려면 --no-stream 으로 1회만 출력한다."
-note "다른 프로젝트 컨테이너의 사용량이 노출되지 않도록 이 실습 컨테이너만 필터링한다."
+note "다른 프로젝트 컨테이너의 사용량이 노출되지 않도록 이 실습 컨테이너만 대상으로 지정한다."
+note "stats 는 ps 와 달리 --filter 를 받지 않아서, ps 로 추린 컨테이너를 인자로 넘긴다."
 run 'docker run -d --name m1-stats-target ubuntu:22.04 sleep 120'
-run 'docker stats --no-stream --filter "name=^m1-"'
+stats_m1 '^m1-'
 note "MEM USAGE / LIMIT 의 LIMIT 이 호스트 전체 메모리로 표시된다."
 note "별도 제한을 주지 않으면 컨테이너는 호스트 자원을 공유한다 — 격리는 자원 분할이 아니다."
 

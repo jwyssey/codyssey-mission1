@@ -51,15 +51,17 @@ note "브라우저 캡처는 별도로 남긴다. 여기서는 응답 본문에 
 run "curl -s http://localhost:${PORT_A}/ | grep -E 'CONTENT VERSION|커스텀 웹 서버'"
 
 section "7. 포트 매핑 상태 / 헬스체크 확인"
-run 'docker ps --filter "name=^m1-web" --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"'
 note "STATUS 에 (healthy) 가 붙으면 Dockerfile 의 HEALTHCHECK 가 통과한 것이다."
-note "붙기까지 start-period(5초) + interval(10초) 만큼 걸릴 수 있다."
+note "붙기까지 start-period(5초) + interval(10초) 만큼 걸리므로, 확정될 때까지 기다린 뒤 조회한다."
+wait_for_health "m1-web-${PORT_A}"
+wait_for_health "m1-web-${PORT_B}"
+run 'docker ps --filter "name=^m1-web" --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"'
 run "docker inspect m1-web-${PORT_A} --format 'Health: {{.State.Health.Status}}'"
 run "docker port m1-web-${PORT_A}"
 
 section "8. 로그 / 리소스 확인"
 run "docker logs --tail 10 m1-web-${PORT_A}"
-run 'docker stats --no-stream --filter "name=^m1-web"'
+stats_m1 '^m1-web'
 
 section "9. 환경변수로 컨테이너 내부 포트 바꾸기 (보너스: 설정과 코드의 분리)"
 note "이미지를 다시 빌드하지 않고 -e 로 nginx 가 열 포트를 바꾼다."

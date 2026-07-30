@@ -1,0 +1,230 @@
+
+===============================================================
+  1. 커스텀 이미지 빌드
+===============================================================
+
+── 빌드 컨텍스트는 docker/ 디렉토리다. Dockerfile 의 COPY 경로가 이 기준으로 해석된다.
+
+$ cd '~/Codyssey/codyssey-mission1/docker' && docker build -t codyssey-web:1.0 .
+#0 building with "orbstack" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 3.50kB done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/nginx:1.27-alpine
+#2 DONE 1.4s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 2B done
+#3 DONE 0.1s
+
+#4 [1/4] FROM docker.io/library/nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 133B done
+#5 DONE 0.1s
+
+#6 [2/4] RUN rm -f /etc/nginx/conf.d/default.conf
+#6 CACHED
+
+#7 [3/4] COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
+#7 CACHED
+
+#8 [4/4] COPY site/ /usr/share/nginx/html/
+#8 CACHED
+
+#9 exporting to image
+#9 exporting layers done
+#9 writing image sha256:bda37efcbd01bd17e70f51f8c924b91a4723b8b92f38c4e6de27c20042253517 done
+#9 naming to docker.io/library/codyssey-web:1.0 done
+#9 DONE 0.0s
+
+
+===============================================================
+  2. 빌드 결과 확인
+===============================================================
+
+$ docker images codyssey-web
+REPOSITORY     TAG       IMAGE ID       CREATED          SIZE
+codyssey-web   1.0       bda37efcbd01   11 minutes ago   48.2MB
+
+── 이미지에 굽힌 메타데이터와 환경변수가 실제로 들어갔는지 확인한다.
+
+$ docker inspect codyssey-web:1.0 --format "Labels: {{json .Config.Labels}}"
+Labels: {"maintainer":"NGINX Docker Maintainers <docker-maint@nginx.com>","org.opencontainers.image.authors":"jwyssey","org.opencontainers.image.description":"코디세이 입학연수 미션1 커스텀 웹 서버","org.opencontainers.image.title":"codyssey-mission1-web"}
+
+$ docker inspect codyssey-web:1.0 --format "Env: {{json .Config.Env}}"
+Env: ["PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin","NGINX_VERSION=1.27.5","PKG_RELEASE=1","DYNPKG_RELEASE=1","NJS_VERSION=0.8.10","NJS_RELEASE=1","APP_ENV=dev","NGINX_PORT=8080"]
+
+$ docker inspect codyssey-web:1.0 --format "ExposedPorts: {{json .Config.ExposedPorts}}"
+ExposedPorts: {"80/tcp":{},"8080/tcp":{}}
+
+
+===============================================================
+  3. 포트 매핑 — 첫 번째 컨테이너 (호스트 8080 → 컨테이너 8080)
+===============================================================
+
+── -p <호스트포트>:<컨테이너포트> 형식이다. 왼쪽이 내가 브라우저에 입력할 포트다.
+
+$ docker run -d -p 8080:8080 --name m1-web-8080 codyssey-web:1.0
+47e44fc58adbe3c90ad49bd6ee35dc4d54ff532c9b8841746cfb4cb38f96433a
+
+$ curl -i -s http://localhost:8080/healthz
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Date: Thu, 30 Jul 2026 12:07:48 GMT
+Content-Type: application/octet-stream
+Content-Length: 3
+Connection: keep-alive
+Content-Type: text/plain
+
+ok
+
+
+===============================================================
+  4. 포트 매핑 — 두 번째 컨테이너 (호스트 8081 → 컨테이너 8080)
+===============================================================
+
+── 같은 이미지로 만든 다른 컨테이너다. 컨테이너 내부 포트는 둘 다 8080 이지만
+
+── 호스트 포트가 다르므로 충돌하지 않는다. 이것이 포트 매핑이 필요한 이유다.
+
+$ docker run -d -p 8081:8080 --name m1-web-8081 codyssey-web:1.0
+183bb235081df244d44a3e225413bfad2c3f97cda64cb9feb7f82dfc9034fb66
+
+$ curl -i -s http://localhost:8081/healthz
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Date: Thu, 30 Jul 2026 12:07:49 GMT
+Content-Type: application/octet-stream
+Content-Length: 3
+Connection: keep-alive
+Content-Type: text/plain
+
+ok
+
+
+===============================================================
+  5. 서로 다른 컨테이너가 응답하는지 확인
+===============================================================
+
+── 응답 헤더 X-Served-By 에 컨테이너 호스트명이 담긴다. 두 값이 달라야 정상이다.
+
+$ curl -s -D - -o /dev/null http://localhost:8080/ | grep -i 'x-served-by\|x-app-env'
+X-Served-By: 47e44fc58adb
+X-App-Env: dev
+
+$ curl -s -D - -o /dev/null http://localhost:8081/ | grep -i 'x-served-by\|x-app-env'
+X-Served-By: 183bb235081d
+X-App-Env: dev
+
+
+===============================================================
+  6. 실제 페이지 응답 확인
+===============================================================
+
+── 브라우저 캡처는 별도로 남긴다. 여기서는 응답 본문에 커스텀 콘텐츠가 나오는지만 본다.
+
+$ curl -s http://localhost:8080/ | grep -E 'CONTENT VERSION|커스텀 웹 서버'
+  <title>Codyssey 미션1 — 커스텀 웹 서버</title>
+    <span class="badge">CONTENT VERSION 1</span>
+    <h1>커스텀 웹 서버가 응답했습니다</h1>
+
+
+===============================================================
+  7. 포트 매핑 상태 / 헬스체크 확인
+===============================================================
+
+── STATUS 에 (healthy) 가 붙으면 Dockerfile 의 HEALTHCHECK 가 통과한 것이다.
+
+── 붙기까지 start-period(5초) + interval(10초) 만큼 걸리므로, 확정될 때까지 기다린 뒤 조회한다.
+
+$ docker ps --filter "name=^m1-web" --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+NAMES         STATUS                   PORTS
+m1-web-8081   Up 5 seconds (healthy)   80/tcp, 0.0.0.0:8081->8080/tcp, [::]:8081->8080/tcp
+m1-web-8080   Up 5 seconds (healthy)   80/tcp, 0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+
+$ docker inspect m1-web-8080 --format 'Health: {{.State.Health.Status}}'
+Health: healthy
+
+$ docker port m1-web-8080
+8080/tcp -> 0.0.0.0:8080
+8080/tcp -> [::]:8080
+
+
+===============================================================
+  8. 로그 / 리소스 확인
+===============================================================
+
+$ docker logs --tail 10 m1-web-8080
+2026/07/30 12:07:48 [notice] 1#1: getrlimit(RLIMIT_NOFILE): 20480:1048576
+2026/07/30 12:07:48 [notice] 1#1: start worker processes
+2026/07/30 12:07:48 [notice] 1#1: start worker process 26
+2026/07/30 12:07:48 [notice] 1#1: start worker process 27
+2026/07/30 12:07:48 [notice] 1#1: start worker process 28
+2026/07/30 12:07:48 [notice] 1#1: start worker process 29
+2026/07/30 12:07:48 [notice] 1#1: start worker process 30
+2026/07/30 12:07:48 [notice] 1#1: start worker process 31
+192.168.215.1 - - [30/Jul/2026:12:07:49 +0000] "GET / HTTP/1.1" 200 1776 "-" "curl/8.7.1" "-"
+192.168.215.1 - - [30/Jul/2026:12:07:49 +0000] "GET / HTTP/1.1" 200 1776 "-" "curl/8.7.1" "-"
+
+$ docker stats --no-stream 183bb235081d 47e44fc58adb 
+CONTAINER ID   NAME          CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O         PIDS
+183bb235081d   m1-web-8081   0.00%     5.309MiB / 15.67GiB   0.03%     2.67kB / 3.53kB   0B / 0B           7
+47e44fc58adb   m1-web-8080   0.00%     5.488MiB / 15.67GiB   0.03%     3.41kB / 5.88kB   2.63MB / 8.19kB   7
+
+
+===============================================================
+  9. 환경변수로 컨테이너 내부 포트 바꾸기 (보너스: 설정과 코드의 분리)
+===============================================================
+
+── 이미지를 다시 빌드하지 않고 -e 로 nginx 가 열 포트를 바꾼다.
+
+── 설정이 코드(이미지)에 하드코딩되어 있지 않기 때문에 가능한 일이다.
+
+$ docker run -d -e NGINX_PORT=9000 -e APP_ENV=prod -p 8083:9000 --name m1-web-envtest codyssey-web:1.0
+e3969a5976758b7e3272a1ca250ee596be8298456da5cfb04682304e0f674984
+
+$ curl -s -D - -o /dev/null http://localhost:8083/ | grep -i 'x-app-env'
+X-App-Env: prod
+
+── 컨테이너 내부에서 실제로 9000 포트를 열었는지 생성된 설정 파일로 확인한다.
+
+$ docker exec m1-web-envtest cat /etc/nginx/conf.d/default.conf | grep listen
+    listen       9000;
+
+$ docker ps --filter "name=m1-web-envtest" --format "table {{.Names}}\t{{.Ports}}"
+NAMES            PORTS
+m1-web-envtest   80/tcp, 8080/tcp, 0.0.0.0:8083->9000/tcp, [::]:8083->9000/tcp
+
+
+===============================================================
+  10. 브라우저 캡처 안내
+===============================================================
+
+  아래 주소를 브라우저에서 열고, **주소창(포트 포함)과 응답 화면이 함께 보이도록** 캡처한다.
+  캡처는 docs/img/ 에 저장하고 README 에서 상대경로로 참조한다.
+
+      http://localhost:8080/     → docs/img/port-8080.png
+      http://localhost:8081/     → docs/img/port-8081.png
+      http://localhost:8083/     → docs/img/port-8083-envtest.png
+
+  포트 번호만 다르고 같은 페이지가 나오는 것이 확인 포인트다.
+
+
+===============================================================
+  11. 현재 상태
+===============================================================
+
+$ docker ps --filter "name=^m1-" --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+NAMES            STATUS                                     PORTS
+m1-web-envtest   Up Less than a second (health: starting)   80/tcp, 8080/tcp, 0.0.0.0:8083->9000/tcp, [::]:8083->9000/tcp
+m1-web-8081      Up 8 seconds (healthy)                     80/tcp, 0.0.0.0:8081->8080/tcp, [::]:8081->8080/tcp
+m1-web-8080      Up 9 seconds (healthy)                     80/tcp, 0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+
+── 캡처를 마친 뒤 아래로 정리한다:
+
+    docker rm -f $(docker ps -aq --filter "name=^m1-")
+
