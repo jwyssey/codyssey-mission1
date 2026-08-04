@@ -20,7 +20,7 @@
 | Dockerfile 이미지 빌드 | [8번](#8-커스텀-이미지-설계) · [11번](#커스텀-이미지-빌드-성공) | [`06`](logs/06-docker-build-run.log) |
 | 매핑된 포트로 접속 | [11번](#11-포트-매핑-및-접속-증거) | [`06`](logs/06-docker-build-run.log) |
 | 볼륨 데이터가 컨테이너 삭제 후 유지 | [13번 B](#b-볼륨-영속성--컨테이너를-지워도-데이터가-남는다) | [`07`](logs/07-docker-mount-volume.log) |
-| Git 설정 및 GitHub 연동 | [14번](#14-git-설정-및-github-연동) | [`03`](logs/03-git-config.log) |
+| Git 설정 및 GitHub 연동 | [14번](#14-git-설정-및-github-연동) · [연동 증거](#vs-code--github-연동-캡처) | [`03`](logs/03-git-config.log) |
 | **2. 동작 구조 설계** | | |
 | 디렉토리 구조를 어떤 기준으로 구성했는가 | [4번](#4-저장소-구조와-구성-기준) | — |
 | 포트/볼륨을 어떤 방식으로 재현 가능하게 정리했는가 | [15번](#15-설계-원칙--포트볼륨을-재현-가능하게-만든-방법) | — |
@@ -37,8 +37,8 @@
 | Docker Compose (기초·멀티·운영·환경변수) | [13번 하단](#보너스-docker-compose-검증-결과) | [`08`](logs/08-docker-compose.log) |
 | GitHub SSH 키 설정 | [14번 하단](#보너스-ssh-키-인증-설정) | — |
 
-**아직 남은 것 (⏳ 1건):** VS Code↔GitHub 연동 캡처 → [14번](#vs-code--github-연동-캡처)
-(브라우저 접속 캡처와 대화형 진입 캡처는 완료 → [11번](#브라우저-접속-캡처) · [9번](#대화형-진입-캡처))
+**GUI 캡처 4장 모두 확보.** 스크립트로 자동화할 수 없는 증거들이며, 로그와 같은 마스킹 기준을 적용했다.
+→ [브라우저 접속](#브라우저-접속-캡처) · [대화형 진입](#대화형-진입-캡처) · [exec vs attach](#대화형-진입-캡처) · [GitHub 연동](#vs-code--github-연동-캡처)
 
 ---
 
@@ -206,7 +206,7 @@ $ command -v docker
 - [x] 사용자 정보 · 기본 브랜치 설정 (`git config --list`) → [14번](#14-git-설정-및-github-연동)
 - [x] GitHub 저장소 연동 (push 성공 이력) → [14번](#연동이-실제로-동작한다는-증거)
 - [x] Git 과 GitHub 의 역할 차이 정리 → [14번](#git-과-github-의-역할-차이)
-- [ ] **VS Code ↔ GitHub 연동 캡처** ← **⏳ 손으로 해야 함**
+- [x] **VS Code ↔ GitHub 연동 캡처** → [14번](#vs-code--github-연동-캡처)
 
 **문서 / 설계 / 보안**
 
@@ -520,7 +520,7 @@ PORT_A=9080 PORT_B=9081 PORT_C=9083 bash scripts/06-docker-build-run.sh
 |---|---|---|
 | 대화형 진입 및 exec/attach 관찰 | 대화형 입력이 필요 | ✅ → [9번 하단](#대화형-진입-캡처) |
 | 브라우저 접속 화면 | 주소창이 보이는 GUI 캡처가 요구사항 | ✅ → [11번 하단](#브라우저-접속-캡처) |
-| VS Code ↔ GitHub 연동 | GUI 상태 캡처 | ⏳ → [14번](#vs-code--github-연동-캡처) |
+| VS Code ↔ GitHub 연동 | GUI 상태 캡처 | ✅ → [14번](#vs-code--github-연동-캡처) |
 
 ---
 
@@ -1471,9 +1471,12 @@ $ git branch --show-current
 main
 
 $ git remote -v
-origin	git@github.com:jwyssey/codyssey-mission1.git (fetch)
+origin	git@github.com:jwyssey/codyssey-mission1.git (fetch)      ← 환경 B (SSH)
 origin	git@github.com:jwyssey/codyssey-mission1.git (push)
 ```
+
+> 위 로그는 **환경 B(macOS)** 에서 남긴 것이다. 환경 C(Linux 호스트)에서는 SSH 를 쓸 수 없어
+> origin 이 HTTPS 로 되어 있다 → [환경별 인증 방식](#환경별-인증-방식-정리)
 
 ### <a id="연동이-실제로-동작한다는-증거"></a>연동이 실제로 동작한다는 증거
 
@@ -1489,23 +1492,52 @@ $ git status -sb
 ## main...origin/main            ← 원격과 동일한 상태 (push 완료)
 ```
 
-### <a id="vs-code--github-연동-캡처"></a>⏳ VS Code ↔ GitHub 연동 캡처 (남은 작업)
+### <a id="vs-code--github-연동-캡처"></a>VS Code ↔ GitHub 연동 캡처
 
-VS Code 에서 GitHub 로그인 및 저장소 연동 화면을 캡처해
-`docs/img/vscode-github.png` 로 저장한 뒤 이 자리에 첨부한다.
+VS Code 통합 터미널에서 원격 연동 상태를 한 화면에 확인한 것이다.
 
-캡처에 담을 것 (하나의 화면에 함께 보이면 가장 좋다):
+![VS Code ↔ GitHub 연동](docs/img/github-sync.png)
 
-- 좌측 하단 **Accounts** 아이콘 → GitHub 계정으로 로그인된 상태
-- **Source Control** 패널에 이 저장소가 열려 있고 브랜치가 `main` 으로 표시됨
-- 아래쪽 상태바의 원격 동기화 표시(`main*` / 동기화 아이콘)
+| 명령 | 출력 | 무엇을 증명하는가 |
+|---|---|---|
+| `git log --oneline -3` | `1bf3724 (HEAD -> main, origin/main)` | 로컬 `main` 과 원격 `origin/main` 이 **같은 커밋**을 가리킨다 |
+| `git status -sb` | `## main...origin/main` | 추적 브랜치가 설정되어 있고 앞서거나 뒤처진 것이 없다 |
+| `git push` | `Everything up-to-date` | 보낼 것이 없다 = **직전 push 가 성공했다** |
+| `git ls-remote origin refs/heads/main` | `1bf3724946... refs/heads/main` | **GitHub 서버에 직접 조회**한 값이 로컬과 일치한다 |
 
-> 토큰·비밀번호가 화면에 노출되지 않도록 주의한다. 계정 이메일은 커밋 메타데이터에 이미
-> 포함된 값이므로 가리지 않아도 되지만, 그 외 계정 정보가 함께 보이면 가린다.
+마지막 줄이 핵심이다. `git ls-remote` 는 로컬 캐시가 아니라 **원격에 매번 새로 물어보는** 명령이므로,
+이 출력이 나왔다는 것 자체가 GitHub 인증과 연결이 성립했다는 뜻이다.
 
-```markdown
-![VS Code GitHub 연동](docs/img/vscode-github.png)
+### 왜 "계정 아이콘 로그인" 대신 이 증거를 썼는가
+
+처음에는 VS Code 계정(Accounts) 메뉴에 GitHub 계정이 등록된 화면을 남기려 했으나,
+**계정 메뉴에 GitHub 항목 자체가 나타나지 않았다.**
+
 ```
+[warning] [GitHubBranchProtectionProvider] Failed to update repository branch protection:
+          No GitHub authentication session available.
+                  ← ~/.vscode-server/data/logs/.../vscode.github/GitHub.log
+```
+
+원인은 **VS Code 가 GitHub 계정을 요구하는 확장이 있을 때만 로그인 항목을 노출**하기 때문이다.
+이 환경에는 Copilot 이나 GitHub Pull Requests 같은 확장이 설치되어 있지 않아 요청 주체가 없었다.
+그럼에도 `git push` 는 성공하는데, VS Code 의 **Git 확장이 `GIT_ASKPASS` 로 자격증명을 그때그때
+건네주기** 때문이다(통합 터미널에서 `echo $GIT_ASKPASS` 로 확인 가능).
+
+```bash
+$ echo $GIT_ASKPASS
+~/.vscode-server/cli/servers/<버전>/server/extensions/git/dist/askpass.sh
+```
+
+계정을 등록시키려면 **설정 동기화(Settings Sync)를 켜야** 하는데, 그러면 이 머신의 VS Code 설정이
+개인 GitHub 계정으로 올라가고 세션이 머신에 남는다. 교육장 PC 는 비고정석이므로
+[퇴실 정리 원칙](#퇴실-정리--exitsh)과 정면으로 충돌한다.
+
+**그래서 "계정이 등록되어 있다" 대신 "연동이 실제로 동작한다" 를 증거로 삼았다.**
+로그인 없이는 `push` 도 `ls-remote` 도 성립하지 않으므로, 증명력은 오히려 이쪽이 강하다.
+공용 머신에 자격증명을 덜 남긴다는 점에서 이 저장소의 보안 방침과도 일관된다.
+
+> 인증 방식이 환경마다 다르다는 점도 이 과정에서 드러났다 → [환경별 인증 방식](#환경별-인증-방식-정리)
 
 ### <a id="git-과-github-의-역할-차이"></a>Git 과 GitHub 의 역할 차이
 
@@ -1574,6 +1606,50 @@ jwkim.careers@gmail.com
 $ git ls-remote git@github.com:jwyssey/...
 git@github.com: Permission denied (publickey).
 ```
+
+### <a id="환경별-인증-방식-정리"></a>환경별 인증 방식 — 같은 저장소, 다른 자격증명
+
+작업 환경이 셋으로 갈리면서([2번](#2-실행-환경)) **같은 저장소에 세 가지 방식으로 접근**하게 됐다.
+의도한 것은 아니지만, 결과적으로 인증 방식의 차이를 실제로 비교해 볼 수 있었다.
+
+| 환경 | 프로토콜 | 자격증명 | 머신에 남는 것 |
+|---|---|---|---|
+| A — Dev Container | SSH | 전용 개인키 + `includeIf` 로 계정 분리 | 개인키 파일 (`exit.sh` 가 파기) |
+| B — macOS + OrbStack | SSH | 위와 동일 | 개인키 파일 |
+| C — Linux 호스트 | **HTTPS** | VS Code Git 확장의 `GIT_ASKPASS` | **없음** (세션은 로컬 VS Code 쪽) |
+
+**환경 C 에서 SSH 를 쓰지 못한 이유는 권한이었다.**
+
+```bash
+$ ls -ld ~/.ssh
+drwxr-xr-x 2 root root  ~/.ssh                ← root 소유
+
+$ ssh -T git@github.com
+Failed to add the host to the list of known hosts (~/.ssh/known_hosts).
+git@github.com: Permission denied (publickey).
+```
+
+`~/.ssh` 가 root 소유라 일반 사용자가 **키를 만들 수도, `known_hosts` 를 기록할 수도** 없다.
+고치려면 `sudo chown` 으로 **시스템 전역 인증 경로의 소유권을 바꿔야** 하는데,
+공용 머신에서 다음 사용자에게까지 영향이 가므로 하지 않았다.
+대신 origin 을 HTTPS 로 두고 VS Code 가 자격증명을 제공하게 했다.
+
+```bash
+$ git remote set-url origin https://github.com/jwyssey/codyssey-mission1.git
+```
+
+**세 방식의 트레이드오프**
+
+| | SSH 키 | HTTPS + PAT | HTTPS + 편집기 제공 |
+|---|---|---|---|
+| 만료 | 없음 (그래서 회수가 중요) | 있음 (스코프·기간 지정) | 편집기 세션에 종속 |
+| 머신에 남는 것 | 개인키 파일 | 토큰 (캐시 또는 디스크) | 없음 |
+| 설정 비용 | 키 생성 + GitHub 등록 | 토큰 발급 | 없음 |
+| 공용 머신 적합성 | 낮음 (파일이 남는다) | 중간 (캐시 만료에 의존) | **높음** |
+
+이번처럼 **비고정석 공용 머신**에서는 세 번째가 가장 안전하다 — 파기할 것이 애초에 없다.
+반대로 CI 나 서버처럼 사람이 없는 환경에서는 편집기가 없으므로 첫째·둘째만 선택지가 된다.
+[퇴실 정리](#퇴실-정리--exitsh)가 SSH 개인키와 토큰 캐시를 모두 대상으로 삼는 이유가 이것이다.
 
 > **주의 — `includeIf` 는 경로 기반이다.** 저장소를 다른 경로로 클론하면 이 설정이 적용되지 않고
 > 커밋 작성자가 비게 된다. 위 `gitdir:` 경로를 실제 클론 위치로 맞추거나,
@@ -2394,5 +2470,5 @@ bash scripts/exit.sh --all --yes  # 작업 폴더·베이스 이미지까지 전
     `mask_home()` 이 로그에서 하는 일([위 항목](#20-보안--개인정보-처리))을 화면에서 손으로 한 것이다.
   - **브라우저 캡처** — 프로필 아이콘에 계정 이름이 표시되어 회색 블록으로 가렸다.
     주소창과 응답 화면은 증거 자체이므로 원본 그대로 뒀다. 북마크바는 숨기고 탭은 하나만 남겼다.
-  - **⏳ VS Code 캡처를 첨부할 때** — 탐색기 패널의 저장소 절대경로, 다른 저장소 탭,
-    터미널에 남은 토큰 문자열이 함께 찍히기 쉽다. **증거로 필요한 영역만** 들어가도록 확인한다.
+  - **VS Code 캡처** — 통합 터미널의 명령·출력만 잘라 담았다. 탐색기 패널의 저장소 절대경로나
+    다른 저장소 탭이 함께 찍히지 않도록 영역을 좁힌 것이다.

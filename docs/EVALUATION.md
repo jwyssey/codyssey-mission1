@@ -14,13 +14,13 @@
 | 4. 심층 인터뷰 | 3 | 3 / 3 | 포트 충돌은 실제 재현 로그 보유 |
 | 5. 보너스 | — | Compose 4종 + SSH 키 | |
 
-**GUI 캡처 3건 (CLI 대체 불가)**
+**GUI 캡처 4장 (CLI 대체 불가) — 전부 확보**
 
 | 무엇 | 왜 자동화 불가 | 위치 | 상태 |
 |---|---|---|---|
 | 브라우저 접속 화면 2회 | 주소창이 보이는 GUI 캡처가 요구사항 | [README 11번](../README.md#브라우저-접속-캡처) | ✅ `port-8080-8081.png` |
 | 대화형 진입 / exec vs attach | 대화형 입력이 필요 | [README 9번](../README.md#대화형-진입-캡처) | ✅ `interactive-run.png` · `exec-vs-attach.png` |
-| VS Code ↔ GitHub 연동 | GUI 상태 캡처 | [README 14번](../README.md#vs-code--github-연동-캡처) | ⏳ 미완 |
+| VS Code ↔ GitHub 연동 | GUI 상태 캡처 | [README 14번](../README.md#vs-code--github-연동-캡처) | ✅ `github-sync.png` |
 
 **캡처에도 로그와 같은 마스킹 기준을 적용했다.** 터미널 캡처는 `PS1='$ '` 로 홈 경로·계정명이
 찍히지 않게 촬영했고, 브라우저 캡처는 프로필 아이콘의 계정 이름을 가렸다(주소창·본문은 원본).
@@ -251,7 +251,19 @@ $ git status -sb                → ## main...origin/main    (원격과 동일 =
 **연동이 동작한다는 증거는 저장소의 커밋 이력 자체다.** 이 저장소가 GitHub 에 존재하고
 `main...origin/main` 이 일치한다는 것이 push 성공의 직접 증거다.
 
-> ⏳ **VS Code ↔ GitHub 연동 화면 캡처는 미완** → [README 14번](../README.md#vs-code--github-연동-캡처)
+**연동 증거 캡처** — VS Code 통합 터미널에서 원격 상태를 한 화면에 확인했다
+([README 14번](../README.md#vs-code--github-연동-캡처)).
+
+![VS Code ↔ GitHub 연동](img/github-sync.png)
+
+`git ls-remote` 는 로컬 캐시가 아니라 **GitHub 서버에 매번 새로 조회**하는 명령이므로,
+그 출력이 로컬 `HEAD` 와 일치한다는 것이 인증·연동이 성립했다는 직접 증거다.
+
+**계정(Accounts) 메뉴 등록 화면 대신 이 증거를 쓴 이유**는 README 에 근거와 함께 적었다.
+요약하면 (1) VS Code 는 GitHub 계정을 요구하는 확장이 있을 때만 로그인 항목을 노출하는데
+이 환경에는 그런 확장이 없었고, (2) 계정을 등록하려면 설정 동기화를 켜야 해서
+공용 머신에 세션이 남는다 — 이 저장소의 퇴실 정리 원칙과 충돌한다.
+로그인 없이는 `push` 도 `ls-remote` 도 성립하지 않으므로 증명력은 이쪽이 더 강하다.
 
 ---
 
