@@ -5,6 +5,43 @@
 
 ---
 
+## <a id="0-평가-항목-대응-요약"></a>0) 평가 항목 대응 요약
+
+평가지 항목별 근거 위치를 먼저 정리한다. 항목별 상세 답안은 **[`docs/EVALUATION.md`](docs/EVALUATION.md)** 에 따로 두었다.
+
+| 평가 항목 | 확인 지점 | 로그 |
+|---|---|---|
+| **1. 기능 동작 검증** | | |
+| 폴더/파일 생성·이동·삭제 | [5번](#5-터미널-기본-조작) | [`01`](logs/01-terminal-basics.log) |
+| 파일 권한 변경 결과 | [6번](#6-권한-실습-변경-전--변경-후) | [`02`](logs/02-permissions.log) |
+| `docker --version` · 데몬 동작 | [9번](#9-docker-설치점검-및-컨테이너-실행-실습) | [`04`](logs/04-docker-check.log) |
+| `docker run hello-world` | [9번](#hello-world-실행--이미지가-없으면-자동으로-받아온다) | [`04`](logs/04-docker-check.log) |
+| 이미지/컨테이너 목록 확인 **및 정리** | [10번](#10-이미지컨테이너-목록-확인-및-정리) | [`11`](logs/11-docker-cleanup.log) |
+| Dockerfile 이미지 빌드 | [8번](#8-커스텀-이미지-설계) · [11번](#커스텀-이미지-빌드-성공) | [`06`](logs/06-docker-build-run.log) |
+| 매핑된 포트로 접속 | [11번](#11-포트-매핑-및-접속-증거) | [`06`](logs/06-docker-build-run.log) |
+| 볼륨 데이터가 컨테이너 삭제 후 유지 | [13번 B](#b-볼륨-영속성--컨테이너를-지워도-데이터가-남는다) | [`07`](logs/07-docker-mount-volume.log) |
+| Git 설정 및 GitHub 연동 | [14번](#14-git-설정-및-github-연동) | [`03`](logs/03-git-config.log) |
+| **2. 동작 구조 설계** | | |
+| 디렉토리 구조를 어떤 기준으로 구성했는가 | [4번](#4-저장소-구조와-구성-기준) | — |
+| 포트/볼륨을 어떤 방식으로 재현 가능하게 정리했는가 | [15번](#15-설계-원칙--포트볼륨을-재현-가능하게-만든-방법) | — |
+| **3. 핵심 기술 원리 적용** | | |
+| 이미지 vs 컨테이너 (빌드/실행/변경) | [16-1](#16-1-이미지와-컨테이너의-차이--빌드--실행--변경) | [`11`](logs/11-docker-cleanup.log) |
+| 컨테이너 내부 포트로 직접 접속할 수 없는 이유·필요한 이유 | [16-2](#16-2-컨테이너-내부-포트로-왜-직접-접속할-수-없는가) | [`06`](logs/06-docker-build-run.log) · [`10`](logs/10-port-conflict.log) |
+| 절대경로/상대경로를 어떤 상황에서 선택하는가 | [16-3](#16-3-절대경로--상대경로는-언제-무엇을-고르는가) | [`01`](logs/01-terminal-basics.log) |
+| 권한 숫자 표기(755, 644) 결정 규칙 | [16-4](#16-4-권한-숫자-표기는-어떤-규칙으로-결정되는가) | [`02`](logs/02-permissions.log) |
+| **4. 심층 인터뷰** | | |
+| 호스트 포트 사용 중 → 진단 순서 | [12번](#12-포트-충돌-진단--실패-경로-재현) · [17-1](#17-1-호스트-포트가-이미-사용-중일-때-어떤-순서로-진단하는가) | [`10`](logs/10-port-conflict.log) |
+| 컨테이너 삭제 후 데이터 소실 방지 대안 | [17-2](#17-2-컨테이너-삭제-후-데이터가-사라지는-것을-어떻게-막는가) | [`07`](logs/07-docker-mount-volume.log) |
+| 가장 어려웠던 지점 (가설→확인→조치) | [17-3](#17-3-가장-어려웠던-지점) · [트러블슈팅 #3](#ts3) | — |
+| **5. 보너스** | | |
+| Docker Compose (기초·멀티·운영·환경변수) | [13번 하단](#보너스-docker-compose-검증-결과) | [`08`](logs/08-docker-compose.log) |
+| GitHub SSH 키 설정 | [14번 하단](#보너스-ssh-키-인증-설정) | — |
+
+**아직 남은 것 (⏳ 1건):** VS Code↔GitHub 연동 캡처 → [14번](#vs-code--github-연동-캡처)
+(브라우저 접속 캡처와 대화형 진입 캡처는 완료 → [11번](#브라우저-접속-캡처) · [9번](#대화형-진입-캡처))
+
+---
+
 ## 1) 프로젝트 개요
 
 코드가 "내 컴퓨터에서만" 돌아가는 문제를 줄이고, 누구나 같은 방식으로 실행·배포·디버깅할 수 있는
@@ -19,11 +56,22 @@
 단순 따라치기가 아니라, **"왜 이런 설계가 필요한지"를 설명 가능한 형태**로 정리하는 데 초점을 뒀다.
 각 항목마다 *변경 전 / 변경 후* 또는 *성공 / 실패* 를 나란히 남겨 근거를 확인할 수 있게 했다.
 
+**성공 경로만 남기지 않았다.** 실패해야 배울 수 있는 것들 — 권한이 없어 막히는 순간([6번](#6-권한-실습-변경-전--변경-후)),
+포트가 이미 물려 있어 기동에 실패하는 순간([12번](#12-포트-충돌-진단--실패-경로-재현)),
+볼륨 없이 데이터가 사라지는 순간([13번 B](#b-볼륨-영속성--컨테이너를-지워도-데이터가-남는다)) — 은
+**의도적으로 재현해서** 로그로 남겼다.
+
 ---
 
 ## 2) 실행 환경
 
-작업을 **두 환경에서 나눠 수행**했다. 이유는 [트러블슈팅 #3](#ts3) 에 정리했다.
+작업을 **세 환경에서 나눠 수행**했다. 환경이 나뉜 이유는 [트러블슈팅 #3](#ts3) 에 정리했다.
+
+| | 환경 A | 환경 B | 환경 C |
+|---|---|---|---|
+| **무엇** | VS Code Dev Container | macOS + OrbStack | Linux 호스트 (A 의 호스트 머신) |
+| **담당 파트** | 터미널 · 권한 · Git (`01`~`03`) | Docker 본편 (`04`~`08`) | 포트 충돌 · 정리 (`10`, `11`) |
+| **Docker** | 사용 불가 ([TS#3](#ts3)) | 28.5.2 / OrbStack | 27.1.1 / Docker Engine |
 
 **환경 A — 터미널 / 권한 / Git 파트** (VS Code Dev Container)
 
@@ -36,7 +84,7 @@
 | Git | 2.34.1 | `git --version` |
 | Docker | 사용 불가 (엔진 없음, 권한 부족) | [트러블슈팅 #3](#ts3) |
 
-**환경 B — Docker 파트** (macOS + OrbStack)
+**환경 B — Docker 본편** (macOS + OrbStack)
 
 | 항목 | 값 | 확인 방법 |
 |---|---|---|
@@ -49,7 +97,29 @@
 | Docker Compose | v2.40.3 | `docker compose version` |
 | Git | 2.53.0 | `git --version` |
 
-### 왜 Docker Desktop 이 아니라 OrbStack 인가
+**환경 C — 포트 충돌 진단 / 정리 파트** (Linux 호스트, 환경 A 데브컨테이너를 띄운 그 머신)
+
+| 항목 | 값 | 확인 방법 |
+|---|---|---|
+| OS | Ubuntu 22.04.3 LTS | `cat /etc/os-release` |
+| 커널 | Linux 6.2.0-26-generic (x86_64) | `uname -srm` |
+| 쉘 | bash 5.1.16 | `bash --version` |
+| Docker | 27.1.1 (build 6312585) — 네이티브 엔진 | `docker --version` |
+| Docker Compose | v2.29.1 | `docker compose version` |
+| Git | 2.34.1 | `git --version` |
+| 실행 주체 | 일반 사용자 (`docker` 그룹) — `sudo` 없이 실행 | `id` |
+
+환경 C 를 따로 쓴 이유는 두 가지다. 첫째, [트러블슈팅 #3](#ts3) 의 결론대로 **Docker 는 호스트에서 돌려야
+경로·네트워크의 기준점이 단순**하다. 둘째, 포트 충돌 진단([12번](#12-포트-충돌-진단--실패-경로-재현))은
+`ss`/`lsof` 같은 **OS 별 도구 차이**가 핵심이라, macOS(BSD) 에서만 확인하고 끝내면 절반만 검증한 셈이 된다.
+같은 스크립트가 Linux 에서도 그대로 도는 것까지 확인했다.
+
+> **같은 스크립트가 세 환경에서 다 돈다.** `scripts/_common.sh` 가 OS 차이를 흡수한다 —
+> `stat`(GNU `-c` / BSD `-f`)은 `perm()`, 포트 조회(`ss` / `lsof`)는 `port_listener_cmd()`,
+> 홈·저장소 절대경로 마스킹은 `mask_home()` 이 담당한다. 스크립트 어디에도 특정 머신의
+> 절대경로가 하드코딩되어 있지 않다.
+
+### 왜 Docker Desktop 이 아니라 OrbStack 인가 (환경 B)
 
 교육장(서울캠퍼스) PC 는 **보안 정책상 `sudo` 사용이 제한**된다. Docker 는 원래
 `/var/run/docker.sock` 과 시스템 데몬을 다루기 때문에 설치·기동에 관리자 권한이 필요한데,
@@ -102,60 +172,113 @@ $ command -v docker
 > 건드리지 않는다 — 다음 사용자도 쓸 도구이기 때문이다. 앱까지 지워야 한다면 OrbStack 설정의
 > uninstall 기능을 쓴다(전역 설정 변경을 되돌리려면 관리자 권한이 필요하다).
 
-> **재현성 안내**
-> 모든 스크립트는 **Linux 와 macOS 양쪽에서 동작**한다. 특정 머신의 절대경로를 하드코딩하지 않고
-> 저장소 위치를 스크립트가 스스로 계산하며, `stat` 처럼 GNU/BSD 간에 옵션이 다른 명령은
-> `scripts/_common.sh` 의 `perm()` 이 흡수한다. 따라서 평가자가 어느 환경에서 실행해도 같은 절차를 밟을 수 있다.
-
 ---
 
 ## 3) 수행 체크리스트
 
-- [x] 터미널 기본 조작 (위치/목록/이동/생성/복사/이름변경/삭제/내용확인/빈 파일)
-- [x] 절대경로 · 상대경로 차이 실증
-- [x] 파일 권한 변경 실험 (변경 전/후 비교)
-- [x] 디렉토리 권한 변경 실험 (변경 전/후 비교)
-- [x] Docker 설치 및 점검 (`docker --version`, `docker info`) → [9번](#9-docker-설치점검-및-컨테이너-실행-실습)
-- [x] Docker 기본 운영 (`images` / `ps -a` / `logs` / `stats`) → [`logs/04`](logs/04-docker-check.log)
-- [x] `hello-world` 실행 → [9번](#9-docker-설치점검-및-컨테이너-실행-실습)
+**터미널 · 권한**
+
+- [x] 터미널 기본 조작 (위치/목록/이동/생성/복사/이름변경/삭제/내용확인/빈 파일) → [5번](#5-터미널-기본-조작)
+- [x] 숨김 파일 포함 목록 확인 (`ls -a`) → [5번](#숨김-파일)
+- [x] 절대경로 · 상대경로 차이 실증 + 선택 기준 정리 → [5번](#절대경로-vs-상대경로) · [16-3](#16-3-절대경로--상대경로는-언제-무엇을-고르는가)
+- [x] **파일** 권한 변경 실험 (644 → 755 → 000, 변경 전/후 비교) → [6번](#실험-a--파일-권한-644--755)
+- [x] **디렉토리** 권한 변경 실험 (755 → 644 → 000, 변경 전/후 비교) → [6번](#실험-b--디렉토리-권한-755--644--000)
+- [x] 권한 숫자 표기 규칙 설명 → [16-4](#16-4-권한-숫자-표기는-어떤-규칙으로-결정되는가)
+
+**Docker**
+
+- [x] 설치 및 점검 (`docker --version`, `docker info`) → [9번](#설치-및-데몬-확인)
+- [x] 기본 운영 (`images` / `ps` / `ps -a` / `logs` / `stats`) → [9번](#운영-명령--logs--stats) · [`logs/04`](logs/04-docker-check.log)
+- [x] `hello-world` 실행 → [9번](#hello-world-실행--이미지가-없으면-자동으로-받아온다)
 - [x] `ubuntu` 컨테이너 실행 + 내부 명령 (`ls` / `echo` / `cat`) → [9번](#ubuntu-컨테이너-실행--컨테이너는-주-프로세스를-감싼-것이다)
-- [x] attach / exec 차이 정리 → [9번](#attach-와-exec-의-차이-종료--유지)
-- [ ] `ubuntu` 컨테이너 **대화형 진입 캡처** (`-it` / `attach` 화면) ← **손으로 해야 함**
+- [x] attach / exec 차이 관찰·정리 → [9번](#attach-와-exec-의-차이-종료--유지)
+- [x] 이미지/컨테이너 목록 확인 **및 정리** (`rm` / `rmi` / `volume rm`) → [10번](#10-이미지컨테이너-목록-확인-및-정리)
 - [x] Dockerfile 기반 커스텀 이미지 빌드 → [8번](#8-커스텀-이미지-설계) · [`logs/06`](logs/06-docker-build-run.log)
-- [x] 포트 매핑 동작 검증 (호스트 8080 / 8081 / 8083) → [10번](#10-포트-매핑-및-접속-증거)
-- [ ] 포트 매핑 **브라우저 접속 캡처** (2회, 주소창 포함) ← **손으로 해야 함**
-- [x] 바인드 마운트 반영 검증 (호스트 변경 전/후) → [11번](#11-바인드-마운트-반영--볼륨-영속성)
-- [x] 볼륨 영속성 검증 (컨테이너 삭제 전/후) → [11번](#11-바인드-마운트-반영--볼륨-영속성)
-- [x] Git 사용자 정보 · 기본 브랜치 설정 (`git config --list`) → [12번](#12-git-설정-및-github-연동)
-- [x] GitHub 저장소 연동
-- [ ] **VS Code ↔ GitHub 연동 캡처** ← **손으로 해야 함**
-- [x] 트러블슈팅 2건 이상 기록 (현재 5건) → [13번](#13-트러블슈팅)
-- [x] 민감정보 마스킹 (로그·문서 전체) → [15번](#15-보안--개인정보-처리)
-- [x] **(보너스)** GitHub SSH 키 설정 및 동작 확인
-- [x] **(보너스)** Docker Compose 기초 / 멀티 컨테이너 / 환경변수 → [11번 하단](#보너스-docker-compose-검증-결과)
+- [x] 포트 매핑 동작 검증 (호스트 8080 / 8081 / 8083) → [11번](#11-포트-매핑-및-접속-증거)
+- [x] 포트 충돌 재현 및 진단 순서 검증 → [12번](#12-포트-충돌-진단--실패-경로-재현)
+- [x] 바인드 마운트 반영 검증 (호스트 변경 전/후) → [13번 A](#a-바인드-마운트--호스트-변경이-즉시-반영된다)
+- [x] 볼륨 영속성 검증 (컨테이너 삭제 전/후) → [13번 B](#b-볼륨-영속성--컨테이너를-지워도-데이터가-남는다)
+- [x] `ubuntu` 컨테이너 **대화형 진입 캡처** (`-it` / `exec` / `attach` 화면) → [9번](#대화형-진입-캡처)
+- [x] 포트 매핑 **브라우저 접속 캡처** (2회, 주소창 포함) → [11번](#브라우저-접속-캡처)
+
+**Git / GitHub**
+
+- [x] 사용자 정보 · 기본 브랜치 설정 (`git config --list`) → [14번](#14-git-설정-및-github-연동)
+- [x] GitHub 저장소 연동 (push 성공 이력) → [14번](#연동이-실제로-동작한다는-증거)
+- [x] Git 과 GitHub 의 역할 차이 정리 → [14번](#git-과-github-의-역할-차이)
+- [ ] **VS Code ↔ GitHub 연동 캡처** ← **⏳ 손으로 해야 함**
+
+**문서 / 설계 / 보안**
+
+- [x] 디렉토리 구조 구성 기준 설명 → [4번](#4-저장소-구조와-구성-기준)
+- [x] 포트/볼륨 재현 방식 설명 → [15번](#15-설계-원칙--포트볼륨을-재현-가능하게-만든-방법)
+- [x] 핵심 기술 원리 4문답 → [16번](#16-핵심-기술-원리)
+- [x] 심층 인터뷰 3문답 → [17번](#17-심층-인터뷰-답안)
+- [x] 트러블슈팅 2건 이상 기록 (현재 5건) → [18번](#18-트러블슈팅)
+- [x] 민감정보 마스킹 (로그·문서 전체) → [20번](#20-보안--개인정보-처리)
+
+**보너스**
+
+- [x] Docker Compose 기초 / 멀티 컨테이너 / 운영 명령 / 환경변수 → [13번 하단](#보너스-docker-compose-검증-결과)
+- [x] GitHub SSH 키 설정 및 동작 확인 → [14번 하단](#보너스-ssh-키-인증-설정)
 
 ---
 
-## 4) 저장소 구조
+## <a id="4-저장소-구조와-구성-기준"></a>4) 저장소 구조와 구성 기준
+
+### 구성 기준 — 무엇을 기준으로 폴더를 나눴는가
+
+기준은 하나다. **"수명과 생산자가 다른 것은 섞지 않는다."**
+파일마다 *누가 만드는가* 와 *언제 바뀌는가* 가 다르고, 이 둘이 다르면 함께 두었을 때
+한쪽을 지우거나 되돌릴 수 없게 된다.
+
+| 디렉토리 | 무엇이 들어가는가 | 누가 만드는가 | 언제 바뀌는가 | 재생성 가능? |
+|---|---|---|---|---|
+| `scripts/` | 실행 절차 (검증 방법 자체) | 사람 | 절차를 바꿀 때만 | ❌ 원본 |
+| `logs/` | 실행 결과 (증거) | 스크립트 | 실행할 때마다 | ✅ 재실행하면 재생성 |
+| `docker/` | 이미지 재료 (빌드 입력) | 사람 | 이미지를 바꿀 때만 | ❌ 원본 |
+| `docs/img/` | GUI 캡처 (자동화 불가한 증거) | 사람 (수동) | 화면이 바뀔 때만 | ❌ 원본 |
+| `README.md` | 설명 (판단과 근거) | 사람 | 결론이 바뀔 때 | ❌ 원본 |
+
+여기서 나오는 실질적인 규칙이 셋 있다.
+
+1. **`scripts/` 와 `logs/` 를 짝지어 1:1 로 맞췄다.** `scripts/06-....sh` → `logs/06-....log`.
+   번호가 곧 수행 순서이고, 로그 파일명만 봐도 어떤 스크립트가 만든 것인지 알 수 있다.
+   평가자가 "이 출력은 어떻게 나온 건가" 를 물었을 때 파일명 하나로 답이 끝난다.
+2. **`logs/` 는 언제든 버려도 되는 것으로 취급한다.** 손으로 친 명령을 캡처만 남기면 재현이 안 되지만,
+   스크립트는 그대로 다시 돌릴 수 있다. 그래서 증거를 "캡처" 가 아니라 "**재실행 가능한 스크립트 + 그 출력**"
+   으로 만들었다. 각 스크립트는 실행할 때마다 샌드박스를 새로 만들어서 몇 번을 돌려도 같은 결과가 나온다.
+3. **빌드 입력(`docker/`)과 빌드 결과(이미지)를 분리했다.** 이미지는 저장소에 넣지 않는다.
+   `docker/` 안의 재료만 있으면 언제든 같은 이미지를 다시 만들 수 있기 때문이다
+   ([16-1](#16-1-이미지와-컨테이너의-차이--빌드--실행--변경) 의 "빌드" 축과 같은 이야기다).
+
+`docker/` 내부도 같은 기준으로 한 번 더 나눴다. `Dockerfile`(빌드 절차) / `nginx/`(설정) /
+`site/`(콘텐츠) 를 분리한 이유는, **콘텐츠만 바뀔 때 설정을 건드리지 않아도 되게** 하기 위해서다.
+바인드 마운트 실습에서 `site/` 만 통째로 컨테이너에 연결할 수 있는 것도 이 분리 덕분이다
+([13번 A](#a-바인드-마운트--호스트-변경이-즉시-반영된다)).
+
+### 트리
 
 ```
 codyssey-mission1/
 ├── README.md                          ← 평가 대상 본체 (이 문서)
 ├── .gitignore                         ← 민감정보 차단 (Public 저장소이므로 최초 커밋)
-├── scripts/                           ← 재현용 실행 스크립트
-│   ├── _common.sh                     ← 공용 헬퍼 (로그 포맷, Docker 점검, 대기 함수)
+├── scripts/                           ← 재현용 실행 스크립트 (원본)
+│   ├── _common.sh                     ← 공용 헬퍼 (로그 포맷, OS 차이 흡수, Docker 점검, 대기)
 │   ├── setup-workstation.sh           ← 비고정석 머신 초기 세팅 (입실)
 │   ├── exit.sh                        ← 퇴실 정리 (토큰·기록·컨테이너 일괄 제거)
-│   ├── 01-terminal-basics.sh          ✅ 실행 완료
-│   ├── 02-permissions.sh              ✅ 실행 완료
-│   ├── 03-git-config.sh               ✅ 실행 완료
-│   ├── 04-docker-check.sh             ✅ 실행 완료
-│   ├── 05-docker-containers.sh        ✅ 실행 완료
-│   ├── 06-docker-build-run.sh         ✅ 실행 완료
-│   ├── 07-docker-mount-volume.sh      ✅ 실행 완료
-│   ├── 08-docker-compose.sh           ✅ 실행 완료 (보너스)
-│   └── 09-claude-setup.sh             ➕ 선택 — 평가 항목 아님
-├── logs/                              ← 실행 결과 원본 (명령 + 출력)
+│   ├── 01-terminal-basics.sh          ✅ 터미널 기본 조작
+│   ├── 02-permissions.sh              ✅ 권한 실습
+│   ├── 03-git-config.sh               ✅ Git 설정 확인
+│   ├── 04-docker-check.sh             ✅ 설치·점검, hello-world, 운영 명령
+│   ├── 05-docker-containers.sh        ✅ 컨테이너 생명주기, exec/attach
+│   ├── 06-docker-build-run.sh         ✅ 커스텀 이미지 빌드, 포트 매핑
+│   ├── 07-docker-mount-volume.sh      ✅ 바인드 마운트, 볼륨 영속성
+│   ├── 08-docker-compose.sh           ✅ (보너스) Compose 멀티 컨테이너
+│   ├── 09-claude-setup.sh             ➕ 선택 — 평가 항목 아님 (개발 보조 도구)
+│   ├── 10-port-conflict.sh            ✅ 포트 충돌 재현 및 진단 순서  ← 실패 경로
+│   └── 11-docker-cleanup.sh           ✅ 이미지/컨테이너 목록 확인 및 정리
+├── logs/                              ← 실행 결과 원본 (명령 + 출력, 재생성 가능)
 │   ├── 01-terminal-basics.log         (220줄)
 │   ├── 02-permissions.log             (215줄)
 │   ├── 03-git-config.log              (55줄)
@@ -163,29 +286,56 @@ codyssey-mission1/
 │   ├── 05-docker-containers.log       (194줄)
 │   ├── 06-docker-build-run.log        (230줄)
 │   ├── 07-docker-mount-volume.log     (182줄)
-│   └── 08-docker-compose.log          (264줄)
-├── docker/                            ← 커스텀 이미지 재료
+│   ├── 08-docker-compose.log          (264줄)
+│   ├── 10-port-conflict.log           (203줄)
+│   └── 11-docker-cleanup.log          (229줄)
+├── docker/                            ← 커스텀 이미지 재료 (빌드 입력)
 │   ├── Dockerfile                     ← 커스텀 포인트 5개 (라벨/환경변수/설정/콘텐츠/헬스체크)
 │   ├── docker-compose.yml             ← 보너스: 멀티 컨테이너
 │   ├── nginx/default.conf.template    ← 환경변수로 포트를 주입하는 설정 템플릿
 │   └── site/index.html                ← 정적 콘텐츠 (바인드 마운트 실습 대상)
-└── docs/img/                          ← 스크린샷 (포트 매핑 접속 증거 등)
+└── docs/
+    ├── EVALUATION.md                  ← 평가 항목별 답안 (이 README 의 근거 링크 모음)
+    └── img/                           ← 스크린샷 (포트 매핑 접속 증거 등)
 ```
 
-**로그를 스크립트로 만든 이유:** 평가자가 README 를 읽고 같은 결과를 재현할 수 있어야 한다는 요구사항 때문이다.
-손으로 친 명령을 캡처만 남기면 재현이 안 되지만, 스크립트는 그대로 다시 돌릴 수 있다.
-각 스크립트는 실행할 때마다 샌드박스를 새로 만들어서 몇 번을 돌려도 같은 결과가 나온다.
+### 실습 산출물은 저장소 밖에 만든다
+
+스크립트가 만드는 실습 파일은 **저장소 안에 만들지 않는다.**
+
+| 산출물 | 위치 | 이유 |
+|---|---|---|
+| 터미널 실습 파일 | `$HOME/codyssey/practice` | 저장소를 더럽히지 않는다 |
+| 권한 실습 파일 | `/tmp/codyssey/permission-practice` | 홈은 `700` 이라 다른 사용자가 진입 못 해 실험이 안 된다 ([TS#2](#ts2)) |
+| 컨테이너 · 볼륨 | Docker 관리 영역, 이름은 전부 `m1-` 접두어 | 같은 머신의 다른 작업물과 섞이지 않게 |
+
+**`m1-` 접두어가 규칙인 이유:** 정리(`docker rm`)와 조회(`docker ps --filter`)를
+`name=^m1-` 하나로 통일하기 위해서다. 접두어가 없으면 "내가 만든 것" 을 사람이 기억해야 하고,
+공용 머신에서는 반드시 남의 컨테이너를 지우는 사고로 이어진다.
+[10번](#10-이미지컨테이너-목록-확인-및-정리) 과 `exit.sh` 가 같은 접두어 기준으로 동작한다.
 
 ---
 
-## 5) 터미널 기본 조작
+## <a id="5-터미널-기본-조작"></a>5) 터미널 기본 조작
 
 **실행:** `bash scripts/01-terminal-basics.sh 2>&1 | tee logs/01-terminal-basics.log`
-**전체 로그:** [`logs/01-terminal-basics.log`](logs/01-terminal-basics.log) (205줄)
+**전체 로그:** [`logs/01-terminal-basics.log`](logs/01-terminal-basics.log)
 
 수행 항목: `pwd` / `ls -la` / `cd` / `mkdir -p` / `touch` / `cat` / `head` / `wc` / `cp` / `cp -r` / `mv` / `rm` / `rm -r` / `find`
 
-### 절대경로 vs 상대경로
+| 요구 항목 | 사용한 명령 |
+|---|---|
+| 현재 위치 확인 | `pwd` |
+| 목록 확인 (숨김 포함) | `ls`, `ls -a`, `ls -la` |
+| 이동 | `cd <절대경로>`, `cd <상대경로>`, `cd ..` |
+| 생성 | `mkdir -p`, `touch`(빈 파일) |
+| 내용 확인 | `cat`, `head`, `wc -l` |
+| 복사 | `cp`, `cp -r` |
+| 이동 / 이름변경 | `mv` |
+| 삭제 | `rm`, `rm -r` |
+| 탐색 | `find` |
+
+### <a id="절대경로-vs-상대경로"></a>절대경로 vs 상대경로
 
 ```bash
 $ pwd
@@ -206,9 +356,10 @@ $ pwd
 
 **정리:** 절대경로는 `/`(루트)부터 전체 경로를 적으므로 **현재 위치와 무관하게 항상 같은 대상**을 가리킨다.
 상대경로는 현재 위치를 기준으로 해석되므로 **같은 명령이라도 어디서 실행하느냐에 따라 결과가 달라진다.**
-스크립트에 상대경로를 쓰면 실행 위치가 바뀔 때 깨지는 이유가 이것이다.
 
-### 숨김 파일
+→ 그럼 실제로 **언제 무엇을 고르는가**는 [16-3](#16-3-절대경로--상대경로는-언제-무엇을-고르는가)에 정리했다.
+
+### <a id="숨김-파일"></a>숨김 파일
 
 ```bash
 $ ls
@@ -223,7 +374,7 @@ $ ls -a
 
 ---
 
-## 6) 권한 실습 (변경 전 / 변경 후)
+## <a id="6-권한-실습-변경-전--변경-후"></a>6) 권한 실습 (변경 전 / 변경 후)
 
 **실행:** `bash scripts/02-permissions.sh 2>&1 | tee logs/02-permissions.log`
 **전체 로그:** [`logs/02-permissions.log`](logs/02-permissions.log)
@@ -246,7 +397,9 @@ r(읽기)=4, w(쓰기)=2, x(실행)=1  → 세 자리를 더해 숫자 하나로
 핵심은 **파일의 `x` 와 디렉토리의 `x` 가 의미가 다르다**는 점이다.
 파일의 `x` 는 "실행할 수 있다", 디렉토리의 `x` 는 "그 안으로 들어갈 수 있다(경로 통과)" 를 뜻한다.
 
-### 실험 A — 파일 권한: 644 → 755
+→ 숫자 표기가 결정되는 규칙 전체는 [16-4](#16-4-권한-숫자-표기는-어떤-규칙으로-결정되는가)에 정리했다.
+
+### <a id="실험-a--파일-권한-644--755"></a>실험 A — 파일 권한: 644 → 755
 
 | | 권한 | 읽기(`cat`) | 실행 |
 |---|---|---|---|
@@ -272,7 +425,7 @@ $ [codyssey_test 사용자] /tmp/codyssey/permission-practice/hello.sh
 
 파일 내용은 그대로인데 **권한 한 비트 차이로 실행 여부가 갈린다**는 것을 exit code 126(권한으로 실행 불가)까지 포함해 확인했다.
 
-### 실험 B — 디렉토리 권한: 755 → 644 → 000
+### <a id="실험-b--디렉토리-권한-755--644--000"></a>실험 B — 디렉토리 권한: 755 → 644 → 000
 
 | | 권한 | `ls` (이름) | `ls -l` (상세) | `cd` | 내부 파일 `cat` |
 |---|---|---|---|---|---|
@@ -305,27 +458,28 @@ bash: line 1: cd: .../secret_dir: Permission denied
 
 ---
 
-## 7) Docker 파트 — 실행 결과 및 검증 방법
+## 7) Docker 파트 — 검증 항목과 재현 절차
 
-**환경:** macOS 15.7.4 + OrbStack 2.0.5 (Docker 28.5.2) — [2번 항목](#2-실행-환경)
-**결과:** 스크립트 5개 전부 실행 완료. 아래 표의 로그가 `logs/` 에 있다. (실패 0건)
+**결과:** 스크립트 7개 전부 실행 완료. 아래 표의 로그가 `logs/` 에 있다. (실패 0건)
 
 | 검증 항목 | 사용한 명령 | 결과 위치 |
 |---|---|---|
-| 설치·데몬 점검 | `docker --version`, `docker info` | [`logs/04`](logs/04-docker-check.log) · [9번](#9-docker-설치점검-및-컨테이너-실행-실습) |
+| 설치·데몬 점검 | `docker --version`, `docker info` | [`logs/04`](logs/04-docker-check.log) · [9번](#설치-및-데몬-확인) |
 | 이미지 목록·다운로드 | `docker images`, `docker pull ubuntu:22.04` | [`logs/04`](logs/04-docker-check.log) |
-| `hello-world` 실행 | `docker run --name m1-hello hello-world` | [9번](#9-docker-설치점검-및-컨테이너-실행-실습) |
+| `hello-world` 실행 | `docker run --name m1-hello hello-world` | [9번](#hello-world-실행--이미지가-없으면-자동으로-받아온다) |
 | 컨테이너 목록·로그·리소스 | `docker ps -a`, `docker logs`, `docker stats --no-stream` | [`logs/04`](logs/04-docker-check.log) |
 | 중지·재시작·삭제 | `docker stop` / `start` / `rm -f` | [`logs/04`](logs/04-docker-check.log) |
 | ubuntu 컨테이너 내부 명령 | `docker exec m1-keeper ls /`, `echo`, `cat /etc/os-release` | [`logs/05`](logs/05-docker-containers.log) |
 | 생명주기 · 격리 (`ps -ef` / PID 1) | `docker run -d ... sleep infinity`, `docker exec ... ps -ef` | [9번](#ubuntu-컨테이너-실행--컨테이너는-주-프로세스를-감싼-것이다) |
 | attach vs exec 차이 | `docker exec` 후 `docker ps` 로 유지 확인 | [9번](#attach-와-exec-의-차이-종료--유지) |
+| **목록 확인 및 정리** | `docker rm` / `rm -f` / `rmi` / `volume rm` / `system df` | [10번](#10-이미지컨테이너-목록-확인-및-정리) · [`logs/11`](logs/11-docker-cleanup.log) |
 | 커스텀 이미지 빌드 | `docker build -t codyssey-web:1.0 .` | [8번](#8-커스텀-이미지-설계) · [`logs/06`](logs/06-docker-build-run.log) |
-| 포트 매핑 (2회 + 환경변수) | `docker run -d -p 8080:8080` / `-p 8081:8080` / `-e NGINX_PORT=9000 -p 8083:9000` | [10번](#10-포트-매핑-및-접속-증거) |
-| 헬스체크 | `docker inspect --format '{{.State.Health.Status}}'` | [10번](#10-포트-매핑-및-접속-증거) |
-| 바인드 마운트 반영 | `docker run -v <호스트경로>:/usr/share/nginx/html` + 호스트 파일 수정 | [11번](#11-바인드-마운트-반영--볼륨-영속성) |
-| 볼륨 영속성 | `docker volume create m1-data` + 컨테이너 삭제 전/후 비교 | [11번](#11-바인드-마운트-반영--볼륨-영속성) |
-| (보너스) Compose | `docker compose up -d --build` / `ps` / `logs` / `down` | [11번 하단](#보너스-docker-compose-검증-결과) |
+| 포트 매핑 (2회 + 환경변수) | `docker run -d -p 8080:8080` / `-p 8081:8080` / `-e NGINX_PORT=9000 -p 8083:9000` | [11번](#11-포트-매핑-및-접속-증거) |
+| 헬스체크 | `docker inspect --format '{{.State.Health.Status}}'` | [11번](#헬스체크-통과-및-매핑-상태) |
+| **포트 충돌 진단** | `docker ps --filter publish=`, `ss -ltnp` / `lsof -iTCP`, `docker port` | [12번](#12-포트-충돌-진단--실패-경로-재현) · [`logs/10`](logs/10-port-conflict.log) |
+| 바인드 마운트 반영 | `docker run -v <호스트경로>:/usr/share/nginx/html` + 호스트 파일 수정 | [13번 A](#a-바인드-마운트--호스트-변경이-즉시-반영된다) |
+| 볼륨 영속성 | `docker volume create m1-data` + 컨테이너 삭제 전/후 비교 | [13번 B](#b-볼륨-영속성--컨테이너를-지워도-데이터가-남는다) |
+| (보너스) Compose | `docker compose up -d --build` / `ps` / `logs` / `down` | [13번 하단](#보너스-docker-compose-검증-결과) |
 
 ### 재현 절차
 
@@ -339,9 +493,15 @@ bash scripts/05-docker-containers.sh   2>&1 | tee logs/05-docker-containers.log
 bash scripts/06-docker-build-run.sh    2>&1 | tee logs/06-docker-build-run.log
 bash scripts/07-docker-mount-volume.sh 2>&1 | tee logs/07-docker-mount-volume.log
 bash scripts/08-docker-compose.sh      2>&1 | tee logs/08-docker-compose.log   # 보너스
+bash scripts/10-port-conflict.sh       2>&1 | tee logs/10-port-conflict.log    # 실패 경로
+bash scripts/11-docker-cleanup.sh      2>&1 | tee logs/11-docker-cleanup.log   # 정리
 ```
 
-포트가 이미 쓰이고 있으면 앞에 붙여서 바꿀 수 있다: `PORT_A=9080 PORT_B=9081 bash scripts/06-...`
+포트가 이미 쓰이고 있으면 앞에 붙여서 바꿀 수 있다 — 자세한 설계는 [15번](#15-설계-원칙--포트볼륨을-재현-가능하게-만든-방법).
+
+```bash
+PORT_A=9080 PORT_B=9081 PORT_C=9083 bash scripts/06-docker-build-run.sh
+```
 
 | 스크립트 | 검증하는 요구사항 |
 |---|---|
@@ -350,17 +510,21 @@ bash scripts/08-docker-compose.sh      2>&1 | tee logs/08-docker-compose.log   #
 | `06-docker-build-run.sh` | 커스텀 이미지 빌드, 포트 매핑 2회, 헬스체크, 환경변수로 포트 변경 |
 | `07-docker-mount-volume.sh` | 바인드 마운트 변경 전/후, 볼륨 영속성(컨테이너 삭제 전/후) |
 | `08-docker-compose.sh` | (보너스) Compose 기동/상태/로그/종료, 컨테이너 간 통신 |
+| `10-port-conflict.sh` | 포트 충돌 재현, 진단 3단계, 조치 2가지, 예방 3가지 |
+| `11-docker-cleanup.sh` | 목록 확인, 컨테이너/이미지/볼륨 정리, 이미지와 컨테이너의 수명 차이 |
 
-**스크립트로 자동화할 수 없어 손으로 남겨야 하는 증거가 3건 있다.** (아래 ⏳ 표시 항목)
+**스크립트로 자동화할 수 없어 손으로 남긴 증거가 3건 있다.**
 대화형 입력과 GUI 캡처가 필요한 것들이며, 각 스크립트가 해당 지점에서 안내 문구를 출력한다.
 
-1. **대화형 진입 및 attach 관찰** — `docker run -it ubuntu bash`, `docker attach` 후 `Ctrl+C`.
-   (`05` 스크립트 8번 섹션이 절차를 출력한다)
-2. **브라우저 접속 캡처** — 주소창(포트 포함)과 응답 화면이 함께 보이도록 캡처해
-   `docs/img/` 에 저장하고 [10번 항목](#10-포트-매핑-및-접속-증거)에서 참조한다.
-3. **VS Code ↔ GitHub 연동 캡처** — [12번 항목](#12-git-설정-및-github-연동) 참조.
+| 증거 | 왜 자동화할 수 없는가 | 상태 |
+|---|---|---|
+| 대화형 진입 및 exec/attach 관찰 | 대화형 입력이 필요 | ✅ → [9번 하단](#대화형-진입-캡처) |
+| 브라우저 접속 화면 | 주소창이 보이는 GUI 캡처가 요구사항 | ✅ → [11번 하단](#브라우저-접속-캡처) |
+| VS Code ↔ GitHub 연동 | GUI 상태 캡처 | ⏳ → [14번](#vs-code--github-연동-캡처) |
 
-## 8) 커스텀 이미지 설계
+---
+
+## <a id="8-커스텀-이미지-설계"></a>8) 커스텀 이미지 설계
 
 **선택한 방식:** (A) 웹 서버 베이스 이미지 활용 + 정적 콘텐츠/설정 교체
 **베이스 이미지:** `nginx:1.27-alpine`
@@ -382,13 +546,15 @@ alpine 계열을 고른 이유는 정적 파일 서빙에 데비안 계열의 �
 `/etc/nginx/templates/*.template` 을 `envsubst` 로 치환해 `conf.d/` 에 생성해 주므로, 이를 이용하면
 **컨테이너가 뜨는 순간 포트가 결정**된다. 포트를 이미지에 굽지 않고 실행 시점으로 미룬 것이다.
 
-## 9) Docker 설치·점검 및 컨테이너 실행 실습
+---
+
+## <a id="9-docker-설치점검-및-컨테이너-실행-실습"></a>9) Docker 설치·점검 및 컨테이너 실행 실습
 
 **실행:** `bash scripts/04-docker-check.sh 2>&1 | tee logs/04-docker-check.log`
 **전체 로그:** [`logs/04-docker-check.log`](logs/04-docker-check.log) (228줄) ·
 [`logs/05-docker-containers.log`](logs/05-docker-containers.log) (194줄)
 
-### 설치 및 데몬 확인
+### <a id="설치-및-데몬-확인"></a>설치 및 데몬 확인
 
 CLI 존재와 데몬 연결은 **별개**다. CLI 는 데몬에 명령을 전달할 뿐이므로 둘을 나눠서 확인했다.
 
@@ -413,7 +579,15 @@ Storage Driver: overlay2
 
 `docker info` 가 응답했다는 것 자체가 점검의 핵심이다. 데몬이 없으면 이 출력이 아예 나오지 않는다.
 
-### hello-world 실행 — 이미지가 없으면 자동으로 받아온다
+`_common.sh` 의 `require_docker()` 가 모든 Docker 스크립트 첫머리에서 이 둘을 나눠 확인하고,
+데몬이 없으면 원인을 지목한 뒤 중단한다.
+
+```bash
+[중단] docker CLI 는 있지만 데몬에 연결할 수 없습니다.
+       CLI 는 데몬에 명령을 전달하는 역할이라, 데몬이 없으면 동작하지 않습니다.
+```
+
+### <a id="hello-world-실행--이미지가-없으면-자동으로-받아온다"></a>hello-world 실행 — 이미지가 없으면 자동으로 받아온다
 
 ```bash
 $ docker run --name m1-hello hello-world
@@ -443,7 +617,7 @@ NAMES      IMAGE         STATUS
 m1-hello   hello-world   Exited (0) Less than a second ago
 ```
 
-### 운영 명령 — logs / stats
+### <a id="운영-명령--logs--stats"></a>운영 명령 — logs / stats
 
 ```bash
 $ docker logs m1-hello | head -6      ← 종료된 컨테이너의 표준출력도 보관된다
@@ -473,7 +647,7 @@ m1-stats-target   Exited (137) Less than a second ago
 보내고 10초를 기다린 뒤 SIGKILL 한다. 컨테이너의 PID 1 은 직접 등록하지 않은 시그널을 무시하므로
 `sleep` 은 SIGTERM 에 반응하지 않고 10초 뒤 강제 종료된다. 실무에서 "종료가 느린 컨테이너" 의 원인이 이것이다.
 
-### ubuntu 컨테이너 실행 — 컨테이너는 '주 프로세스'를 감싼 것이다
+### <a id="ubuntu-컨테이너-실행--컨테이너는-주-프로세스를-감싼-것이다"></a>ubuntu 컨테이너 실행 — 컨테이너는 '주 프로세스'를 감싼 것이다
 
 **실행:** `bash scripts/05-docker-containers.sh 2>&1 | tee logs/05-docker-containers.log`
 
@@ -543,13 +717,14 @@ ls: /tmp/inside.txt: No such file or directory
 호스트에는 해당 파일이 없다 — 파일시스템이 격리되어 있다
 ```
 
-### attach 와 exec 의 차이 (종료 / 유지)
+### <a id="attach-와-exec-의-차이-종료--유지"></a>attach 와 exec 의 차이 (종료 / 유지)
 
 | | `docker exec <컨테이너> <명령>` | `docker attach <컨테이너>` |
 |---|---|---|
 | 동작 | **새 프로세스를 추가로** 띄운다 | 이미 돌고 있는 **주 프로세스의 표준입출력에 연결**한다 |
-| 나올 때 | 컨테이너는 계속 실행된다 | `Ctrl+C` 를 누르면 주 프로세스에 신호가 가고 **컨테이너까지 종료**된다 |
-| 살려둔 채 나오기 | `exit` 로 그냥 나오면 됨 | `Ctrl+P`, `Ctrl+Q` |
+| 붙는 대상 | 내가 지정한 새 명령 (PID 1 이 아니다) | **PID 1 자체** |
+| 그 세션을 끝내면 | 컨테이너는 계속 실행된다 | 주 프로세스를 끝내면(`exit` / `Ctrl+D`) **컨테이너도 끝난다** |
+| 살려둔 채 나오기 | `exit` 로 그냥 나오면 됨 | `Ctrl+P`, `Ctrl+Q` (TTY 로 띄운 컨테이너에서만) |
 | 용도 | 운영 중인 서비스 들여다보기 (안전) | 주 프로세스의 출력을 직접 다뤄야 할 때 |
 
 한 줄 요약: **`exec` 는 "옆문으로 들어가기", `attach` 는 "운전석에 앉기".**
@@ -561,8 +736,44 @@ NAMES       STATUS
 m1-keeper   Up Less than a second            ← 컨테이너는 그대로 살아 있다
 ```
 
-⏳ **남은 작업 — 대화형 진입 캡처.** 아래 3단계는 대화형 입력이 필요해 스크립트로 자동화할 수 없다.
-직접 실행하고 화면을 캡처해 `docs/img/` 에 저장한 뒤 이 자리에 첨부한다.
+#### `Ctrl+C` 는 컨테이너를 죽이지 않는다 — 확인한 결과
+
+attach 상태에서 `Ctrl+C` 를 누르면 컨테이너가 종료된다고 알고 있었는데, **실제로 해보니 아니었다.**
+`docker attach` 는 `--sig-proxy`(기본 켜짐)로 SIGINT 를 컨테이너 PID 1 에 전달하지만,
+**PID 1 은 핸들러를 등록하지 않은 시그널을 커널이 아예 전달하지 않는다.**
+
+```bash
+$ docker run -d --name m1-sigtest ubuntu:22.04 sleep infinity
+$ docker kill --signal=INT m1-sigtest        # attach 에서 Ctrl+C 와 같은 신호
+$ docker ps -a --filter "name=m1-sigtest" --format "{{.Names}}: {{.Status}}"
+m1-sigtest: Up 3 seconds                     ← 죽지 않았다
+
+$ docker run -dit --name m1-sigtest2 ubuntu:22.04 bash
+$ docker kill --signal=INT m1-sigtest2
+m1-sigtest2: Up 3 seconds                    ← TTY 가 있어도 마찬가지
+
+# SIGTERM 도 같다 (docker stop 이 처음 보내는 신호)
+$ docker kill --signal=TERM m1-att2
+m1-att2: Up 3 seconds                        ← 무시된다
+```
+
+**이것은 위 [종료 코드 137](#중지--재시작--삭제--종료-코드-137-의-의미) 과 같은 원리다.**
+`docker stop` 이 `sleep` 컨테이너에서 10초를 기다렸다가 `Exited (137)` 로 끝나는 이유가 바로 이것 —
+SIGTERM 이 무시되어 SIGKILL(무시 불가)까지 가야 죽는다.
+
+그래서 **attach 로 컨테이너를 끝내는 정확한 방법은 `Ctrl+C` 가 아니라 주 프로세스를 끝내는 것**이다.
+`-it` 로 띄운 `bash` 에 attach 해서 `exit` 또는 `Ctrl+D` 를 입력하면 bash(=PID 1)가 종료되고
+컨테이너도 함께 끝난다. "attach 는 운전석에 앉는 것" 의 진짜 의미가 이것이다 —
+**시그널을 보내는 것이 아니라, 그 프로세스의 입력을 직접 쥐는 것.**
+
+> `sleep infinity` 처럼 표준입력을 읽지 않는 주 프로세스에 attach 하면
+> 화면에 아무것도 안 나오고 입력도 먹지 않는다. 이때 빠져나오려면 `Ctrl+P`, `Ctrl+Q` 를 쓴다
+> (그 컨테이너를 `-t` 없이 띄웠다면 이마저 동작하지 않으므로 다른 터미널에서 처리해야 한다).
+> **attach 는 붙일 대상을 골라서 써야 하는 명령**이다.
+
+### <a id="대화형-진입-캡처"></a>대화형 진입 캡처
+
+아래 3단계는 대화형 입력이 필요해 스크립트로 자동화할 수 없어 **직접 실행하고 캡처했다.**
 (`05` 스크립트 8번 섹션이 같은 절차를 출력한다)
 
 ```bash
@@ -574,26 +785,210 @@ $ docker run -it --name m1-interactive ubuntu:22.04 bash
 $ docker ps -a --filter "name=m1-interactive"     # → Exited 확인
 
 # [2] exec 로 진입 후 나오기 — 컨테이너는 유지된다
-$ docker run -d --name m1-keeper ubuntu:22.04 sleep infinity
+$ docker run -dit --name m1-keeper ubuntu:22.04 bash
 $ docker exec -it m1-keeper bash
+  root@<id>:/# echo "exec 로 들어온 세션"
   root@<id>:/# exit
 $ docker ps --filter "name=m1-keeper"             # → 여전히 Up
 
-# [3] attach 로 붙은 뒤 Ctrl+C — 컨테이너까지 종료된다
+# [3] attach — 주 프로세스에 직접 붙는다
 $ docker attach m1-keeper
-  ^C
+  root@<id>:/#                                    # PID 1 인 bash 의 프롬프트다
+  root@<id>:/# exit                               # 주 프로세스를 끝낸다
 $ docker ps -a --filter "name=m1-keeper"          # → Exited 로 바뀐다
+                                                  #   (Ctrl+C 로는 죽지 않는다 — 위 참조)
 
 # [4] 정리
 $ docker rm -f m1-keeper m1-interactive
 ```
 
-## 10) 포트 매핑 및 접속 증거
+**[2] 와 [3] 의 차이가 이 실습의 요점이다.** 둘 다 `exit` 를 입력했는데
+[2]는 컨테이너가 살아 있고 [3]은 종료된다. `exec` 의 `exit` 는 **추가로 띄운 bash** 를 끝내고,
+`attach` 의 `exit` 는 **PID 1 인 bash** 를 끝내기 때문이다.
+
+#### 결과 ① 대화형 진입 — `exit` 하면 컨테이너도 끝난다
+
+![대화형 진입](docs/img/interactive-run.png)
+
+`docker run -it` 로 들어가 `ls` 와 `echo` 를 실행하고 `exit` 로 나온 뒤,
+`docker ps -a` 가 `Exited (0)` 을 보여준다. 주 프로세스인 bash 가 끝나서 컨테이너도 끝난 것이다.
+
+#### 결과 ② exec vs attach — 같은 `exit` 인데 결과가 갈린다
+
+![exec vs attach](docs/img/exec-vs-attach.png)
+
+**이 한 장이 exec 와 attach 의 차이 전부다.**
+
+| | 입력 | 직후 `docker ps` | 해석 |
+|---|---|---|---|
+| `docker exec -it m1-keeper bash` → `exit` | 같은 `exit` | `m1-keeper  Up 17 seconds` | **추가로 띄운 bash** 만 끝났다 |
+| `docker attach m1-keeper` → `exit` | 같은 `exit` | 목록이 **비었다** (`docker ps -a` 로는 `Exited (0)`) | **PID 1 인 bash** 가 끝나 컨테이너도 끝났다 |
+
+`docker ps` 가 헤더만 남고 `docker ps -a` 에서야 `Exited (0)` 이 나오는 것까지 한 화면에 담겨 있다 —
+[앞서 확인한](#이미지와-컨테이너는-분리되어-있다) "종료 ≠ 삭제" 가 여기서도 그대로 보인다.
+
+> 캡처에는 프롬프트를 `PS1='$ '` 로 바꿔 홈 경로와 계정명이 찍히지 않게 했다.
+> Public 저장소이므로 로그 마스킹([20번](#20-보안--개인정보-처리))과 같은 기준을 스크린샷에도 적용했다.
+
+```markdown
+![대화형 진입](docs/img/interactive-run.png)
+![exec vs attach](docs/img/exec-vs-attach.png)
+```
+
+---
+
+## <a id="10-이미지컨테이너-목록-확인-및-정리"></a>10) 이미지/컨테이너 목록 확인 및 정리
+
+**실행:** `bash scripts/11-docker-cleanup.sh 2>&1 | tee logs/11-docker-cleanup.log`
+**전체 로그:** [`logs/11-docker-cleanup.log`](logs/11-docker-cleanup.log) (229줄) · 환경 C
+
+정리 명령은 `04`~`08` 각 스크립트 끝에도 있지만 흩어져 있어서 "무엇이 지워지고 무엇이 남는가" 를
+한 화면에서 볼 수 없다. 이 스크립트는 **정리만 따로 모아** 목록의 변화로 보여준다.
+
+### 목록 확인 — `ps` 와 `ps -a` 는 다른 질문에 답한다
+
+```bash
+$ docker ps --filter "name=^m1-clean" --format "table {{.Names}}\t{{.Status}}"
+NAMES              STATUS
+m1-clean-running   Up 1 second (health: starting)
+
+$ docker ps -a --filter "name=^m1-clean" --format "table {{.Names}}\t{{.Status}}"
+NAMES              STATUS
+m1-clean-exited    Exited (0) Less than a second ago      ← ps 에는 없었다
+m1-clean-running   Up 1 second (health: starting)
+```
+
+**종료는 삭제가 아니다.** `ps` 는 "지금 돌고 있는 것", `ps -a` 는 "만들어진 적 있는 것" 을 보여준다.
+
+### 컨테이너 정리 — 실행 중인 것은 `rm` 이 거부한다
+
+```bash
+$ docker rm m1-clean-exited
+m1-clean-exited                       ← 종료된 것은 바로 지워진다
+
+$ docker rm m1-clean-running
+Error response from daemon: cannot remove container "/m1-clean-running":
+container is running: stop the container before removing or force remove
+(exit code: 1)
+
+$ docker stop m1-clean-running && docker rm m1-clean-running
+m1-clean-running
+m1-clean-running
+
+$ docker ps -a --filter "name=^m1-clean" --format "table {{.Names}}\t{{.Status}}"
+NAMES     STATUS                      ← 헤더만 남았다 = 모두 정리됨
+```
+
+돌고 있는 컨테이너를 그냥 지울 수 없게 막아둔 것은 **실수로 서비스를 내리는 것을 방지**하는 장치다.
+정말 지우려면 의도를 명시해야 한다 — `stop` 후 `rm`, 또는 `rm -f`.
+
+### 컨테이너를 다 지워도 이미지는 남는다
+
+```bash
+$ docker images codyssey-web
+REPOSITORY     TAG   IMAGE ID       CREATED         SIZE
+codyssey-web   1.0   e87eec5b7f2b   2 minutes ago   48.2MB
+
+$ docker run -d --name m1-clean-again codyssey-web:1.0
+30f342c721a4...                       ← 지운 뒤에도 같은 이미지로 다시 띄웠다
+```
+
+이미지는 컨테이너보다 오래 산다. 이것이 [16-1](#16-1-이미지와-컨테이너의-차이--빌드--실행--변경)의 근거다.
+
+### 이미지 정리 (1) — 사용 중인 이미지는 삭제가 거부된다
+
+```bash
+$ docker rmi codyssey-web:1.0
+Error response from daemon: conflict: unable to remove repository reference
+"codyssey-web:1.0" (must force) - container 30f342c721a4 is using its referenced image e87eec5b7f2b
+(exit code: 1)
+```
+
+**정리 순서가 강제된다:** 컨테이너 → 이미지. 반대로는 안 된다.
+컨테이너가 이미지의 읽기 전용 레이어를 참조하고 있기 때문이다.
+
+### 이미지 정리 (2) — 태그 삭제와 이미지 삭제는 다르다
+
+```bash
+$ docker tag codyssey-web:1.0 codyssey-web:cleanup-demo
+$ docker images codyssey-web --format "table {{.Repository}}\t{{.Tag}}\t{{.ID}}\t{{.Size}}"
+REPOSITORY     TAG            IMAGE ID       SIZE
+codyssey-web   1.0            e87eec5b7f2b   48.2MB
+codyssey-web   cleanup-demo   e87eec5b7f2b   48.2MB     ← IMAGE ID 가 같다
+
+$ docker rmi codyssey-web:cleanup-demo
+Untagged: codyssey-web:cleanup-demo               ← Deleted 가 없다
+
+$ docker images codyssey-web --format "table {{.Repository}}\t{{.Tag}}\t{{.ID}}"
+REPOSITORY     TAG       IMAGE ID
+codyssey-web   1.0       e87eec5b7f2b            ← 본체는 남았다
+```
+
+`IMAGE ID` 가 같다는 것은 **디스크에 실체가 하나뿐이고 이름표만 둘**이라는 뜻이다.
+그래서 `rmi` 가 "이미지 삭제" 가 아니라 "태그 제거(`Untagged`)" 로 끝났다.
+`Deleted` 줄이 나와야 실제로 레이어가 지워진 것이다.
+
+### <a id="볼륨-정리--컨테이너와-따로-관리된다"></a>볼륨 정리 — 컨테이너와 따로 관리된다
+
+```bash
+$ docker volume create m1-clean-vol
+m1-clean-vol
+$ docker volume ls --filter "name=m1-" --format "table {{.Driver}}\t{{.Name}}"
+DRIVER    VOLUME NAME
+local     m1-clean-vol
+
+$ docker volume rm m1-clean-vol
+m1-clean-vol
+$ docker volume ls --filter "name=m1-clean-vol" --format "table {{.Driver}}\t{{.Name}}"
+DRIVER    VOLUME NAME                            ← 헤더만 = 삭제됨
+```
+
+볼륨은 컨테이너를 지워도 남기 때문에([13번 B](#b-볼륨-영속성--컨테이너를-지워도-데이터가-남는다))
+**따로 지워야 한다.** "컨테이너를 다 지웠는데 디스크가 안 줄어든다" 의 원인이 대개 이것이다.
+
+### 정리의 근거 — `docker system df`
+
+```bash
+$ docker system df
+TYPE            TOTAL     ACTIVE    SIZE      RECLAIMABLE
+Images          28        8         146.9GB   107.5GB (73%)
+Containers      9         5         247.8GB   24.15GB (9%)
+Local Volumes   1         1         208MB     0B (0%)
+Build Cache     345       0         38.78GB   38.78GB
+```
+
+무엇을 지울지 정하려면 무엇이 자리를 차지하는지부터 봐야 한다.
+`RECLAIMABLE` 이 "지우면 회수되는 용량" 이다. 이 명령은 읽기 전용이라 안전하게 먼저 돌려볼 수 있다.
+
+### <a id="일부러-실행하지-않은-명령--prune-계열"></a>일부러 실행하지 않은 명령 — `prune` 계열
+
+```bash
+docker image prune -f          # 태그 없는(dangling) 이미지 전부
+docker container prune -f      # 중지된 컨테이너 전부
+docker volume prune -f         # 어디에도 연결되지 않은 볼륨 전부
+docker system prune -a         # 위 전부 + 사용되지 않는 이미지까지
+```
+
+이 명령들은 **"이 저장소가 만든 것" 을 넘어 머신 전체를 건드린다.** 위 `system df` 가 보여주듯
+이 머신에는 이미지 28개·컨테이너 9개가 있고 대부분 이 실습과 무관하다. 교육장 PC 는 공용이므로
+실행하지 않고 안내만 했다. 이 저장소가 실제로 쓰는 정리 형태는 **대상을 이름으로 좁힌 것**이다.
+
+```bash
+docker rm -f $(docker ps -aq --filter "name=^m1-")
+docker volume rm $(docker volume ls -q --filter "name=^m1-")
+docker rmi codyssey-web:1.0
+```
+
+퇴실 시 일괄 정리는 [`scripts/exit.sh`](scripts/exit.sh) 가 같은 원칙으로 수행한다 → [19번](#퇴실-정리--exitsh)
+
+---
+
+## <a id="11-포트-매핑-및-접속-증거"></a>11) 포트 매핑 및 접속 증거
 
 **실행:** `bash scripts/06-docker-build-run.sh 2>&1 | tee logs/06-docker-build-run.log`
 **전체 로그:** [`logs/06-docker-build-run.log`](logs/06-docker-build-run.log) (230줄)
 
-### 커스텀 이미지 빌드 성공
+### <a id="커스텀-이미지-빌드-성공"></a>커스텀 이미지 빌드 성공
 
 ```bash
 $ cd docker && docker build -t codyssey-web:1.0 .
@@ -622,11 +1017,15 @@ $ docker inspect codyssey-web:1.0 --format "Env: {{json .Config.Env}}"
 Env: [..., "APP_ENV=dev", "NGINX_PORT=8080"]      ← ENV 로 넣은 값
 ```
 
+> 같은 빌드를 환경 C(Linux, Docker 27.1.1)에서도 재현했다. `FROM` 이 동일한 다이제스트
+> (`sha256:65645c7b...`)를 가리키고 최종 크기도 48.2MB 로 같다 →
+> [`logs/10-port-conflict.log`](logs/10-port-conflict.log) 0번 섹션.
+> 태그를 고정한 것이 실제로 값을 한 지점이다.
+
 ### 포트 매핑 2회 — 같은 이미지, 다른 호스트 포트
 
 컨테이너 내부 포트는 **둘 다 8080** 이지만 호스트 포트가 다르므로 충돌하지 않는다.
-이것이 포트 매핑이 필요한 이유다: 컨테이너는 자기 네트워크 namespace 안에서 포트를 열기 때문에,
-호스트에서 접근하려면 "호스트의 어느 포트를 컨테이너의 어느 포트로 이어줄지" 를 명시해야 한다.
+왜 포트 매핑이 필요한지는 [16-2](#16-2-컨테이너-내부-포트로-왜-직접-접속할-수-없는가)에 정리했다.
 
 ```bash
 $ docker run -d -p 8080:8080 --name m1-web-8080 codyssey-web:1.0
@@ -656,7 +1055,7 @@ X-Served-By: 45fcd98b3916      ← 다른 컨테이너다
 X-App-Env: dev
 ```
 
-### 헬스체크 통과 및 매핑 상태
+### <a id="헬스체크-통과-및-매핑-상태"></a>헬스체크 통과 및 매핑 상태
 
 ```bash
 $ docker ps --filter "name=^m1-web" --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
@@ -691,28 +1090,189 @@ NAMES            PORTS
 m1-web-envtest   0.0.0.0:8083->9000/tcp
 ```
 
-### 브라우저 접속 캡처
+여기서 `-p 8083:9000` 의 양변이 **둘 다 바뀌었다**는 점이 중요하다.
+왼쪽(호스트 8083)은 실행 시점에, 오른쪽(컨테이너 9000)은 환경변수로 정해졌다 —
+어느 쪽도 이미지에 고정되어 있지 않다.
 
-⏳ **남은 작업.** 아래 3개 주소를 브라우저로 열고 **주소창(포트 포함) + 응답 화면**이 함께 보이도록
-캡처해 `docs/img/` 에 저장한 뒤 이 자리에 첨부한다. (컨테이너를 띄우려면 위 `06` 스크립트를 실행한다)
+### <a id="브라우저-접속-캡처"></a>브라우저 접속 캡처
 
-| 주소 | 저장 파일명 | 확인 포인트 |
-|---|---|---|
-| `http://localhost:8080/` | `docs/img/port-8080.png` | 커스텀 페이지가 응답 |
-| `http://localhost:8081/` | `docs/img/port-8081.png` | 포트만 다르고 같은 페이지 |
-| `http://localhost:8083/` | `docs/img/port-8083-envtest.png` | `APP_ENV=prod` 로 표시 |
+두 창을 나란히 띄워 한 장에 담았다. **왼쪽 `localhost:8080`, 오른쪽 `localhost:8081`** 이며
+주소창의 포트가 다르고 **응답 내용은 완전히 같다.**
 
-```markdown
-![포트 8080 접속](docs/img/port-8080.png)
-![포트 8081 접속](docs/img/port-8081.png)
+![포트 8080 / 8081 접속](docs/img/port-8080-8081.png)
+
+이 한 장이 증명하는 것:
+
+| 보이는 것 | 무엇을 뜻하는가 |
+|---|---|
+| 주소창의 `:8080` / `:8081` | `-p` 로 지정한 **호스트 포트**로 실제 접속됐다 |
+| 두 페이지의 내용이 동일 | **같은 이미지**에서 만들어진 컨테이너다 |
+| 그런데 컨테이너는 별개 | 내부 포트는 둘 다 8080 인데 충돌하지 않았다 ([16-2](#16-2-컨테이너-내부-포트로-왜-직접-접속할-수-없는가)) |
+| 페이지의 "확인 포인트" 문구 | 콘텐츠 자체가 확인 방법을 안내하도록 만들어 뒀다 |
+
+두 컨테이너가 실제로 서로 다른 인스턴스라는 것은 화면으로는 구분되지 않으므로
+응답 헤더 `X-Served-By` 로 [위에서](#포트-매핑-2회--같은-이미지-다른-호스트-포트) 따로 확인했다.
+
+**재현:** 컨테이너를 띄운 뒤 브라우저로 두 주소를 연다.
+
+```bash
+docker run -d -p 8080:8080 --name m1-web-8080 codyssey-web:1.0
+docker run -d -p 8081:8080 --name m1-web-8081 codyssey-web:1.0
+# → http://localhost:8080/  ,  http://localhost:8081/
 ```
 
-## 11) 바인드 마운트 반영 + 볼륨 영속성
+> **캡처에서 마스킹한 것:** 브라우저 프로필 아이콘에 계정 이름이 표시되어 회색 블록으로 가렸다
+> (주소창·본문은 원본 그대로다). Public 저장소이므로 로그 마스킹([20번](#20-보안--개인정보-처리))과
+> 같은 기준을 스크린샷에도 적용했다.
+
+> **8083(환경변수)은 브라우저 캡처를 만들지 않았다.** `APP_ENV` 는 **페이지 본문이 아니라
+> HTTP 응답 헤더**(`X-App-Env`)에 실리기 때문이다. 정적 HTML 은 환경변수를 읽지 못하므로
+> 브라우저 화면만으로는 확인할 수 없고, 개발자도구 Network 탭을 열어야 한다.
+> 이 항목은 [위의 `curl -D -` 출력](#환경변수로-컨테이너-내부-포트-변경-설정과-코드의-분리)으로
+> 이미 검증되어 있고, 평가지가 요구하는 "포트 매핑 접속" 은 위 8080·8081 캡처로 충족된다.
+
+---
+
+## <a id="12-포트-충돌-진단--실패-경로-재현"></a>12) 포트 충돌 진단 — 실패 경로 재현
+
+**실행:** `bash scripts/10-port-conflict.sh 2>&1 | tee logs/10-port-conflict.log`
+**전체 로그:** [`logs/10-port-conflict.log`](logs/10-port-conflict.log) (203줄) · 환경 C
+
+"호스트 포트가 이미 사용 중" 은 실습에서 가장 자주 만나는 실패다.
+우연히 만나서 포트를 바꿔 넘어가는 대신, **의도적으로 재현해서 진단 순서를 로그로 남겼다.**
+나머지 스크립트가 성공 경로를 증명한다면, 이 스크립트는 실패 경로를 증명한다.
+→ 진단 순서의 근거와 설명은 [17-1](#17-1-호스트-포트가-이미-사용-중일-때-어떤-순서로-진단하는가)
+
+### 실패 재현 — 같은 호스트 포트로 두 번째 컨테이너
+
+```bash
+$ docker run -d -p 8080:8080 --name m1-web-hold codyssey-web:1.0     # 먼저 8080 을 점유
+$ curl -s http://localhost:8080/healthz
+ok
+
+$ docker run -d -p 8080:8080 --name m1-web-conflict codyssey-web:1.0
+docker: Error response from daemon: driver failed programming external connectivity
+on endpoint m1-web-conflict (227cc16e0f2a...):
+Bind for 0.0.0.0:8080 failed: port is already allocated.
+(exit code: 125)
+```
+
+**주목할 부분이 둘 있다.**
+
+1. 에러 문구가 `Bind for 0.0.0.0:8080 failed` 다. **호스트 쪽 8080** 이 문제이지
+   컨테이너 내부 포트는 아무 문제가 없다. 이름은 같아도 다른 층위의 포트다.
+2. 실패했는데도 컨테이너 **객체는 남는다.** 다음 시도에서 이름 충돌이 나므로 지워야 한다.
+
+```bash
+$ docker ps -a --filter "name=m1-web-conflict" --format "table {{.Names}}\t{{.Status}}"
+NAMES             STATUS
+m1-web-conflict   Created            ← 실행은 못 했지만 만들어지긴 했다
+```
+
+### 진단 1단계 — 도커가 쓰고 있는가
+
+```bash
+$ docker ps -a --filter publish=8080 --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+NAMES         STATUS                           PORTS
+m1-web-hold   Up 1 second (health: starting)   80/tcp, 0.0.0.0:8080->8080/tcp, :::8080->8080/tcp
+```
+
+`--filter publish=<포트>` 는 "그 포트를 호스트로 공개한 컨테이너" 를 직접 찾아준다.
+여기서 이름이 나오면 원인은 도커 안에 있고, **이름으로 내가 띄운 것인지 판단**할 수 있다.
+가장 흔한 원인이므로 가장 먼저 본다.
+
+### 진단 2단계 — 도커 밖의 호스트 프로세스인가
+
+```bash
+$ ss -ltnp 'sport = :8080'                     # Linux
+State  Recv-Q Send-Q Local Address:Port Peer Address:Port Process
+LISTEN 0      4096         0.0.0.0:8080      0.0.0.0:*
+LISTEN 0      4096            [::]:8080         [::]:*
+```
+
+**출력을 잘못 읽기 쉬운 지점이 있다.** `Process` 칸이 비어 있다.
+이것은 "아무도 안 쓴다" 가 아니라 "**내 권한으로는 못 본다**" 는 뜻이다.
+소켓 소유 프로세스 이름은 소유자(또는 root)만 볼 수 있는데, `docker-proxy` 는 root 소유다.
+이름까지 보려면 `sudo ss -ltnp` 가 필요하다.
+
+**그래서 1단계(`docker ps --filter publish`)를 먼저 두었다.** 권한 없이도 답이 나오고,
+대부분의 경우 거기서 끝나기 때문이다. macOS 에서는 `lsof -nP -iTCP:8080 -sTCP:LISTEN` 을 쓰며,
+스크립트의 `port_listener_cmd()` 가 OS 를 판별해 알맞은 명령을 고른다.
+
+### 진단 3단계 — 바인드 주소까지 본다
+
+```bash
+$ docker port m1-web-hold
+8080/tcp -> 0.0.0.0:8080
+8080/tcp -> [::]:8080
+```
+
+같은 포트 번호라도 **어느 주소에 바인드했는지**에 따라 충돌 여부가 갈린다.
+`0.0.0.0:8080` 과 `127.0.0.1:8080` 은 다른 바인드다.
+
+### 조치 A — 호스트 포트만 바꾼다
+
+```bash
+$ docker rm -f m1-web-conflict
+$ docker run -d -p 8090:8080 --name m1-web-alt codyssey-web:1.0
+$ curl -s http://localhost:8090/healthz
+ok
+
+$ docker ps --filter "name=^m1-web" --format "table {{.Names}}\t{{.Ports}}"
+NAMES         PORTS
+m1-web-alt    80/tcp, 0.0.0.0:8090->8080/tcp, :::8090->8080/tcp
+m1-web-hold   80/tcp, 0.0.0.0:8080->8080/tcp, :::8080->8080/tcp
+```
+
+**컨테이너 내부 포트가 둘 다 8080 인데 공존한다.** 충돌한 것은 호스트 포트뿐이었고,
+`-p` 는 매핑이므로 **왼쪽만 바꾸면 된다.** 이미지도 설정도 건드릴 필요가 없다.
+
+### 조치 B — 원래 포트를 비우고 다시 쓴다
+
+```bash
+$ docker rm -f m1-web-hold
+$ ss -ltnp 'sport = :8080'
+State Recv-Q Send-Q Local Address:Port Peer Address:Port Process
+                                              ← 비었다 = 포트가 풀렸다
+$ docker run -d -p 8080:8080 --name m1-web-retry codyssey-web:1.0
+$ curl -s http://localhost:8080/healthz
+ok
+```
+
+선점한 쪽이 **내가 만든 것이고 더 이상 필요 없을 때만** 이 조치를 쓴다.
+남의 프로세스를 죽이는 것은 조치가 아니라 사고다.
+
+### 예방 3가지
+
+| 방법 | 명령 | 무엇을 해결하는가 |
+|---|---|---|
+| 공개 범위를 좁힌다 | `-p 127.0.0.1:8091:8080` | 같은 네트워크의 다른 기기에서 접근 불가. 공용 네트워크에서 안전 |
+| 도커가 포트를 고르게 한다 | `-P` | 충돌 자체가 발생하지 않음. 대신 주소가 매번 바뀜 |
+| 스크립트가 포트를 변수로 받는다 | `PORT_A=9080 bash scripts/06-...` | 기본 포트가 막혀도 스크립트를 고칠 필요 없음 |
+
+```bash
+$ docker run -d -p 127.0.0.1:8091:8080 --name m1-web-localonly codyssey-web:1.0
+$ docker port m1-web-localonly
+8080/tcp -> 127.0.0.1:8091            ← 0.0.0.0 이 아니다 = 외부에서 접근 불가
+
+$ docker run -d -P --name m1-web-randport codyssey-web:1.0
+$ docker port m1-web-randport
+80/tcp   -> 0.0.0.0:32768
+8080/tcp -> 0.0.0.0:32769             ← 도커가 빈 포트를 골랐다
+```
+
+`-P` 는 편하지만 **주소가 매번 바뀌므로** 브라우저로 확인할 때는 `docker port` 로 먼저 조회해야 한다.
+문서에 주소를 적어둘 수 없다는 뜻이라, 재현성이 중요한 이 미션에서는 기본 선택지가 아니다.
+그래서 이 저장소는 세 번째 방법(환경변수)을 택했다 → [15번](#15-설계-원칙--포트볼륨을-재현-가능하게-만든-방법)
+
+---
+
+## <a id="13-바인드-마운트-반영--볼륨-영속성"></a>13) 바인드 마운트 반영 + 볼륨 영속성
 
 **실행:** `bash scripts/07-docker-mount-volume.sh 2>&1 | tee logs/07-docker-mount-volume.log`
 **전체 로그:** [`logs/07-docker-mount-volume.log`](logs/07-docker-mount-volume.log) (182줄)
 
-### A. 바인드 마운트 — 호스트 변경이 즉시 반영된다
+### <a id="a-바인드-마운트--호스트-변경이-즉시-반영된다"></a>A. 바인드 마운트 — 호스트 변경이 즉시 반영된다
 
 호스트 디렉토리를 컨테이너 경로에 연결하면, **다시 빌드하거나 재시작하지 않아도** 호스트 파일 수정이
 그대로 응답에 나타난다. 개발 중에 코드를 고칠 때마다 이미지를 다시 만들지 않아도 되는 이유다.
@@ -770,7 +1330,7 @@ CONTENT VERSION 1      ← 같은 이미지인데 응답이 다르다
 > 스크립트는 종료 시 `trap` 으로 `docker/site/index.html` 을 원본(VERSION 1)으로 되돌린다.
 > 그래야 몇 번을 실행해도 같은 [변경 전] 상태에서 시작할 수 있다.
 
-### B. 볼륨 영속성 — 컨테이너를 지워도 데이터가 남는다
+### <a id="b-볼륨-영속성--컨테이너를-지워도-데이터가-남는다"></a>B. 볼륨 영속성 — 컨테이너를 지워도 데이터가 남는다
 
 바인드 마운트는 호스트 경로에 의존한다. 볼륨은 **Docker 가 관리하는 저장 공간**이라 호스트 디렉토리
 구조와 무관하고, 컨테이너 생명주기와도 분리된다.
@@ -834,6 +1394,8 @@ cat: /tmp/temp.txt: No such file or directory
 반드시 볼륨(또는 바인드 마운트)에 둬야 한다. 바인드 마운트는 "호스트의 특정 경로" 를 쓰므로 개발 중
 소스 반영에 적합하고, 볼륨은 Docker 가 위치를 관리하므로 **운영 데이터 보관**에 적합하다.
 
+→ 실무에서 이를 어떻게 예방하는지는 [17-2](#17-2-컨테이너-삭제-후-데이터가-사라지는-것을-어떻게-막는가)
+
 ### <a id="보너스-docker-compose-검증-결과"></a>(보너스) Docker Compose 검증 결과
 
 **실행:** `bash scripts/08-docker-compose.sh 2>&1 | tee logs/08-docker-compose.log`
@@ -879,6 +1441,9 @@ $ docker inspect m1-compose-web m1-compose-cache --format "{{.Name}}: {{range .N
 /m1-compose-cache: 192.168.97.2
 ```
 
+**운영 명령 4종** (`up` / `ps` / `logs` / `down`) 도 같은 로그에 남아 있다.
+`down` 후 `ps` 가 비는 것까지 확인해 "상태 확인 루틴" 을 한 번에 볼 수 있게 했다.
+
 **Compose 를 쓰는 이유:** 같은 구성을 `docker run` 으로 만들면 명령이 길어지고, "지난번에 어떤
 옵션으로 띄웠는지" 를 사람이 기억해야 한다. Compose 는 그 실행 설정을 **파일로 고정해 버전관리
 대상**으로 만든다. 즉 실행 방법 자체가 문서가 되고, 팀원 누구나 `docker compose up -d` 한 줄로
@@ -887,7 +1452,7 @@ $ docker inspect m1-compose-web m1-compose-cache --format "{{.Name}}: {{range .N
 
 ---
 
-## 12) Git 설정 및 GitHub 연동
+## <a id="14-git-설정-및-github-연동"></a>14) Git 설정 및 GitHub 연동
 
 **실행:** `bash scripts/03-git-config.sh 2>&1 | tee logs/03-git-config.log`
 **전체 로그:** [`logs/03-git-config.log`](logs/03-git-config.log)
@@ -910,21 +1475,23 @@ origin	git@github.com:jwyssey/codyssey-mission1.git (fetch)
 origin	git@github.com:jwyssey/codyssey-mission1.git (push)
 ```
 
-**연동이 실제로 동작한다는 증거** — 이 저장소의 커밋 이력 자체가 push 성공 기록이다.
+### <a id="연동이-실제로-동작한다는-증거"></a>연동이 실제로 동작한다는 증거
+
+이 저장소의 커밋 이력 자체가 push 성공 기록이다.
 
 ```bash
 $ git log --oneline -3
-0a1d36f feat: 퇴실 정리 스크립트(exit.sh) 추가 — 토큰·기록·컨테이너 일괄 제거
-2ced237 feat: Claude Code 세팅 스크립트(09) 추가 — 선택 항목, 퇴실 정리 포함
-e0b3b16 fix: macOS 호환성 확보 및 Docker 목록 출력 개인정보 필터링
+f946d26 feat: Docker 파트 실행 완료 (04~08) 및 결과 문서화
+d31964d feat: 퇴실 정리 스크립트(exit.sh) 추가 — 토큰·기록·컨테이너 일괄 제거
+1446dcb feat: Claude Code 세팅 스크립트(09) 추가 — 선택 항목, 퇴실 정리 포함
 
 $ git status -sb
 ## main...origin/main            ← 원격과 동일한 상태 (push 완료)
 ```
 
-### VS Code ↔ GitHub 연동 캡처
+### <a id="vs-code--github-연동-캡처"></a>⏳ VS Code ↔ GitHub 연동 캡처 (남은 작업)
 
-⏳ **남은 작업.** VS Code 에서 GitHub 로그인 및 저장소 연동 화면을 캡처해
+VS Code 에서 GitHub 로그인 및 저장소 연동 화면을 캡처해
 `docs/img/vscode-github.png` 로 저장한 뒤 이 자리에 첨부한다.
 
 캡처에 담을 것 (하나의 화면에 함께 보이면 가장 좋다):
@@ -940,14 +1507,22 @@ $ git status -sb
 ![VS Code GitHub 연동](docs/img/vscode-github.png)
 ```
 
-### Git 과 GitHub 의 역할 차이
+### <a id="git-과-github-의-역할-차이"></a>Git 과 GitHub 의 역할 차이
 
 **Git** 은 내 컴퓨터에서 도는 **로컬 버전관리 시스템**이다. 네트워크 없이도 `commit`, `branch`, `log`, `diff` 가
 전부 동작한다. **GitHub** 는 그 저장소를 올려두고 여러 사람이 접근하게 해주는 **원격 협업 플랫폼**이며,
 Pull Request, Issue, Actions 처럼 Git 자체에는 없는 협업 기능을 얹은 서비스다.
 즉 Git 없이도 GitHub 는 의미가 없고, GitHub 없이도 Git 은 완전히 동작한다.
 
-### (보너스) SSH 키 인증 설정
+| | Git | GitHub |
+|---|---|---|
+| 무엇 | 분산 버전관리 **도구** | Git 저장소 **호스팅 서비스** |
+| 어디서 도는가 | 내 컴퓨터 | 원격 서버 |
+| 네트워크 | 없어도 전부 동작 | 필수 |
+| 대체 가능성 | Mercurial 등 | GitLab, Bitbucket 등 |
+| 이 미션에서 | `commit`, `branch`, `log` | `push`, 저장소 공개, 제출 |
+
+### <a id="보너스-ssh-키-인증-설정"></a>(보너스) SSH 키 인증 설정
 
 HTTPS + 토큰 대신 SSH 키로 인증하도록 구성했다.
 
@@ -996,13 +1571,433 @@ jwyssey
 jwkim.careers@gmail.com
 
 # 이 폴더 밖 — 기존 계정 그대로, 전용 키는 새어나가지 않는다
-$ git ls-remote git@github.com:jwyssey/... 
+$ git ls-remote git@github.com:jwyssey/...
 git@github.com: Permission denied (publickey).
 ```
 
+> **주의 — `includeIf` 는 경로 기반이다.** 저장소를 다른 경로로 클론하면 이 설정이 적용되지 않고
+> 커밋 작성자가 비게 된다. 위 `gitdir:` 경로를 실제 클론 위치로 맞추거나,
+> 저장소 안에서 `git config user.name` / `user.email` 을 직접 지정해야 한다.
+> `scripts/setup-workstation.sh` 가 이 확인을 대신한다.
+
 ---
 
-## 13) 트러블슈팅
+## <a id="15-설계-원칙--포트볼륨을-재현-가능하게-만든-방법"></a>15) 설계 원칙 — 포트/볼륨을 재현 가능하게 만든 방법
+
+> 평가 항목 2: "포트/볼륨 설정을 어떤 방식으로 재현 가능하게 정리했는지 설명할 수 있는가?"
+
+원칙은 하나다. **환경에 따라 달라지는 값은 이미지에 굽지 않고, 실행 시점에 주입한다.**
+그리고 그 주입 방법을 **파일에 적어 버전관리 대상으로 만든다.**
+
+### 값이 결정되는 3개의 층
+
+| 층 | 무엇이 정해지는가 | 바꾸려면 | 이 저장소의 예 |
+|---|---|---|---|
+| **이미지** (빌드 시점) | 바뀌지 않는 것 | 재빌드 필요 | 베이스 이미지, 정적 콘텐츠 원본, `HEALTHCHECK` |
+| **컨테이너** (실행 시점) | 환경마다 다른 것 | 옵션만 바꾸면 됨 | `-p` 호스트 포트, `-e NGINX_PORT`, `-v` 마운트 |
+| **스크립트/Compose** (호출 시점) | 사람이 고르는 것 | 변수만 바꾸면 됨 | `PORT_A`, `HOST_PORT` 환경변수 |
+
+**포트를 이 3개 층 어디에도 하드코딩하지 않았다.** `Dockerfile` 은 `ENV NGINX_PORT=8080` 으로
+기본값만 두고, 실제 값은 nginx 설정 템플릿이 컨테이너 기동 시 `envsubst` 로 치환한다
+([8번](#8-커스텀-이미지-설계)). 그래서 같은 이미지로 8080/8081/9000 을 전부 띄울 수 있었다.
+
+### <a id="포트--스크립트가-전부-환경변수로-받는다"></a>포트 — 스크립트가 전부 환경변수로 받는다
+
+```bash
+PORT_A=9080 PORT_B=9081 PORT_C=9083 bash scripts/06-docker-build-run.sh
+PORT_M=9084                         bash scripts/07-docker-mount-volume.sh
+HOST_PORT=9082                      bash scripts/08-docker-compose.sh
+PORT_X=9090 PORT_ALT=9091           bash scripts/10-port-conflict.sh
+```
+
+각 스크립트는 `PORT_A="${PORT_A:-8080}"` 형태로 **기본값을 두되 덮어쓸 수 있게** 선언한다.
+평가자의 머신에서 8080 이 이미 쓰이고 있어도 **스크립트를 고칠 필요가 없다** —
+이것이 "재현 가능하다" 의 실질적인 의미다. 포트가 막혔을 때의 진단 절차는 [12번](#12-포트-충돌-진단--실패-경로-재현)에 있다.
+
+### 볼륨 — 이름을 고정하고, 접두어로 소유를 표시한다
+
+| 방식 | 어디에 쓰는가 | 재현 방법 |
+|---|---|---|
+| **바인드 마운트** | 개발 중 소스 반영 | 호스트 경로를 **스크립트가 계산**한다 (`REPO_ROOT`) — 하드코딩 없음 |
+| **명명 볼륨** | 영속 데이터 | 이름을 `m1-data` 로 고정 — 어느 머신에서도 같은 이름 |
+| **Compose 볼륨** | 서비스 구성 | `docker-compose.yml` 에 선언 — 파일이 곧 문서 |
+
+바인드 마운트의 호스트 경로는 재현성의 최대 적이다. 남의 머신에서는 존재하지 않기 때문이다.
+그래서 **스크립트가 자기 위치에서 저장소 루트를 계산**한다.
+
+```bash
+# scripts/_common.sh
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+DOCKER_DIR="$REPO_ROOT/docker"
+```
+
+저장소를 어디에 클론해도 동작하고, 로그에 남는 절대경로는 `mask_home()` 이 `~` 또는 `<repo>` 로 줄인다
+([20번](#20-보안--개인정보-처리)).
+
+### 실행 방법 자체를 파일로 고정한다
+
+재현성의 마지막 조각은 **"어떻게 띄웠는지" 를 사람이 기억하지 않는 것**이다.
+
+| 층 | 파일 | 고정하는 것 |
+|---|---|---|
+| 이미지 | `docker/Dockerfile` | 베이스 이미지 태그(`1.27-alpine`), 빌드 절차 |
+| 실행 설정 | `docker/docker-compose.yml` | 포트·환경변수·볼륨·네트워크 |
+| 실행 절차 | `scripts/NN-*.sh` | 명령 순서와 검증 방법 |
+| 실행 결과 | `logs/NN-*.log` | 그때 실제로 무엇이 출력됐는지 |
+
+`docker-compose.yml` 상단 주석에는 **대응하는 `docker run` 명령**을 적어 두었다.
+Compose 가 무엇을 대신해 주는지 한눈에 비교할 수 있게 하기 위한 것이다.
+
+---
+
+## <a id="16-핵심-기술-원리"></a>16) 핵심 기술 원리
+
+> 평가 항목 3에 대한 답안. 각 항목은 위 실행 로그를 근거로 한다.
+
+### <a id="16-1-이미지와-컨테이너의-차이--빌드--실행--변경"></a>16-1. 이미지와 컨테이너의 차이 — "빌드 / 실행 / 변경" 관점
+
+| 관점 | 이미지 | 컨테이너 |
+|---|---|---|
+| **빌드** | `docker build` 로 **만들어진다.** Dockerfile 이 입력, 읽기 전용 레이어들이 결과 | 빌드되지 않는다. 이미지에서 **생성**될 뿐 (`docker run`) |
+| **실행** | 실행되지 않는다. 디스크에 놓인 설계도 | 실행 주체. 이미지 레이어 위에 **쓰기 가능 레이어**를 얹고 프로세스를 띄운다 |
+| **변경** | 불변(immutable). 바꾸려면 **재빌드**해서 새 이미지를 만든다 | 내부 변경은 자기 쓰기 레이어에만 쌓이고, **이미지에 반영되지 않는다** |
+
+세 축을 관통하는 한 문장: **이미지는 "무엇을 실행할지" 이고, 컨테이너는 "실행 중인 그것" 이다.**
+클래스와 인스턴스의 관계와 같다 — 하나의 이미지에서 여러 컨테이너가 나온다.
+
+**근거 1 — 컨테이너를 다 지워도 이미지는 남는다** ([`logs/11`](logs/11-docker-cleanup.log))
+
+```bash
+$ docker rm m1-clean-running && docker images codyssey-web
+codyssey-web   1.0   e87eec5b7f2b   48.2MB     ← 컨테이너를 지워도 그대로
+$ docker run -d --name m1-clean-again codyssey-web:1.0   ← 같은 이미지로 다시 만들 수 있다
+```
+
+**근거 2 — 하나의 이미지, 여러 인스턴스** ([`logs/06`](logs/06-docker-build-run.log))
+
+```bash
+$ curl -s -D - -o /dev/null http://localhost:8080/ | grep X-Served-By
+X-Served-By: ca80bfed6f54
+$ curl -s -D - -o /dev/null http://localhost:8081/ | grep X-Served-By
+X-Served-By: 45fcd98b3916      ← 같은 이미지인데 다른 컨테이너다
+```
+
+**근거 3 — 컨테이너 내부 변경은 이미지로 돌아가지 않는다** ([`logs/07`](logs/07-docker-mount-volume.log))
+
+```bash
+$ docker exec m1-novol-1 bash -c "echo '컨테이너 내부에만 저장' > /tmp/temp.txt"
+$ docker rm -f m1-novol-1
+$ docker run -d --name m1-novol-2 ubuntu:22.04 sleep infinity   # 같은 이미지
+$ docker exec m1-novol-2 cat /tmp/temp.txt
+cat: /tmp/temp.txt: No such file or directory      ← 변경은 이미지에 남지 않았다
+```
+
+**근거 4 — 참조 관계가 정리 순서를 강제한다** ([`logs/11`](logs/11-docker-cleanup.log))
+
+```bash
+$ docker rmi codyssey-web:1.0
+Error ... container 30f342c721a4 is using its referenced image e87eec5b7f2b
+```
+
+컨테이너가 이미지 레이어를 참조하므로 **컨테이너 → 이미지** 순서로만 지울 수 있다.
+이 방향성 자체가 "이미지가 먼저 있고 컨테이너가 그것에 의존한다" 는 구조의 증거다.
+
+**그래서 실무에서 갈리는 것:** "컨테이너에 들어가서 고쳤는데 재배포하니 사라졌다" 는 이 구조를
+모를 때 나오는 증상이다. 지속되어야 할 변경은 **재빌드(이미지)** 또는 **볼륨(데이터)** 중
+하나로 가야 하며, 컨테이너 쓰기 레이어에 두면 안 된다.
+
+### <a id="16-2-컨테이너-내부-포트로-왜-직접-접속할-수-없는가"></a>16-2. 컨테이너 내부 포트로 왜 직접 접속할 수 없는가
+
+**왜 안 되는가 — 포트가 열리는 "곳"이 다르기 때문이다.**
+
+컨테이너는 자기 **network namespace** 를 가진다. 그 안에 독립된 네트워크 인터페이스·IP·포트 공간이
+따로 있다. 컨테이너가 `8080` 을 열었다는 것은 **컨테이너의 네트워크 스택에서** 8080 을 열었다는 뜻이지,
+호스트의 8080 과는 아무 관계가 없다. 호스트에서 `localhost:8080` 을 치면 그것은 **호스트 namespace 의**
+8080 이므로 서로 만나지 않는다.
+
+[12번](#12-포트-충돌-진단--실패-경로-재현)의 에러 문구가 이 구분을 그대로 보여준다.
+
+```
+Bind for 0.0.0.0:8080 failed: port is already allocated.
+       ↑ 호스트 쪽 8080 이 문제다. 컨테이너 내부 8080 은 아무 문제가 없었다.
+```
+
+같은 로그에서 컨테이너 내부 포트가 **둘 다 8080 인 컨테이너 두 개가 공존**한다.
+내부 포트가 호스트 포트 공간과 별개이기 때문에 가능한 일이다.
+
+```bash
+NAMES         PORTS
+m1-web-alt    0.0.0.0:8090->8080/tcp      ← 내부 8080
+m1-web-hold   0.0.0.0:8080->8080/tcp      ← 내부 8080 (같은데 충돌 없음)
+```
+
+> **"리눅스에선 컨테이너 IP 로 직접 되던데요?"** — 맞다. Linux 호스트에서는 브리지 네트워크의
+> 컨테이너 IP(예: `192.168.97.3`, [`logs/08`](logs/08-docker-compose.log))로 직접 갈 수 있는 경우가 있다.
+> 하지만 그 IP 는 **재시작할 때마다 바뀌고**, macOS/Windows 처럼 리눅스 VM 을 거치는 환경에서는
+> 호스트에서 라우팅되지 않는다(환경 B 가 그렇다). 즉 **우연히 되는 경로**이지 기댈 수 있는 방법이 아니다.
+
+**왜 필요한가 — 포트 매핑이 해주는 일 4가지**
+
+| | 무엇을 해결하는가 | 근거 |
+|---|---|---|
+| 1 | **안정적인 주소.** 컨테이너 IP 는 바뀌지만 호스트 포트는 내가 정한 값으로 고정된다 | [`logs/08`](logs/08-docker-compose.log) 의 IP 는 재기동마다 달라진다 |
+| 2 | **같은 내부 포트를 여러 컨테이너가 동시에 쓸 수 있다.** 앱마다 포트를 바꿔 빌드할 필요가 없다 | 8080/8081 두 컨테이너 공존 |
+| 3 | **공개 범위를 통제한다.** `-p 127.0.0.1:8091:8080` 이면 외부에서 접근 불가 | [12번 예방 1](#예방-3가지) |
+| 4 | **명시적으로 열어야만 열린다.** 매핑하지 않은 포트는 호스트에서 닫혀 있다 (기본 안전) | 마운트 없이 띄운 컨테이너는 `-p` 없으면 접근 불가 |
+
+2번이 특히 중요하다. 포트 매핑이 없다면 **컨테이너마다 다른 내부 포트를 쓰도록 이미지를 따로 빌드**해야
+한다. 그러면 "같은 이미지를 여러 번 실행해도 같은 결과" 라는 재현성의 전제가 무너진다.
+`-p <호스트>:<컨테이너>` 에서 **왼쪽만 환경에 맞춰 바꾸면 되는** 구조가 이 문제를 해결한다.
+
+### <a id="16-3-절대경로--상대경로는-언제-무엇을-고르는가"></a>16-3. 절대경로 / 상대경로는 언제 무엇을 고르는가
+
+기준은 **"이 경로를 해석하는 시점에 현재 위치를 내가 통제하는가"** 다.
+통제할 수 있으면 상대경로, 없으면 절대경로다.
+
+| 상황 | 선택 | 이유 |
+|---|---|---|
+| 스크립트가 참조하는 파일 | **절대경로** (계산해서) | 실행 위치를 호출자가 정하므로 통제 불가 |
+| cron / systemd / CI 러너 | **절대경로** | 시작 디렉토리가 `/` 나 홈일 수 있다 |
+| `docker run -v` 의 호스트 경로 | **절대경로 필수** | 데몬이 해석하므로 내 현재 위치와 무관 |
+| 설정 파일 안의 경로 | **절대경로** | 그 파일을 누가 어디서 읽을지 모른다 |
+| 저장소 안 파일끼리의 참조 | **상대경로** | 저장소가 통째로 옮겨져도 관계가 유지된다 |
+| README 의 문서 링크 | **상대경로** | 클론 위치·GitHub 웹 양쪽에서 동작해야 한다 |
+| 터미널에서 손으로 치는 명령 | **상대경로** | 현재 위치를 내가 알고 있다 |
+
+**이 저장소의 실제 적용:**
+
+```bash
+# 절대경로 — 단, 하드코딩이 아니라 "계산" 한다
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+```
+
+`bash scripts/06-...sh` 로 실행하든 `bash /어딘가/scripts/06-...sh` 로 실행하든
+같은 곳을 가리킨다. **"절대경로를 쓰되 값은 런타임에 구한다"** 가 두 방식의 장점을 합치는 형태다.
+하드코딩된 절대경로(`/Users/이름/...`)는 남의 머신에서 깨지므로 최악의 선택이다.
+
+반대로 이 README 안의 링크(`logs/04-docker-check.log`)는 전부 상대경로다.
+저장소를 어디에 클론하든, GitHub 웹에서 보든 똑같이 동작해야 하기 때문이다.
+
+> **실제로 겪은 함정:** 경로가 대소문자만 다를 때 Linux 는 별개 디렉토리로, macOS(APFS)는
+> 같은 디렉토리로 해석한다. 절대경로를 썼는데도 **다른 대상을 가리킨** 사례를
+> [트러블슈팅 #4](#ts4)에 기록했다.
+
+### <a id="16-4-권한-숫자-표기는-어떤-규칙으로-결정되는가"></a>16-4. 권한 숫자 표기는 어떤 규칙으로 결정되는가
+
+**규칙은 "3비트를 묶어 8진수 한 자리로 쓴다" 는 것 하나다.**
+
+권한은 **대상 3그룹 × 동작 3종 = 9비트**다.
+
+```
+      user(소유자)   group(그룹)   others(그 외)
+        r w x          r w x         r w x
+비트값  4 2 1          4 2 1         4 2 1
+```
+
+각 그룹의 세 비트를 더하면 0~7 이 나오고, 세 그룹을 나란히 쓰면 세 자리 숫자가 된다.
+`r=4, w=2, x=1` 인 이유는 **2진수 자릿값**이기 때문이다 — `rwx` = `111`₂ = `7`.
+
+| 숫자 | 2진수 | 기호 | 의미 |
+|---|---|---|---|
+| 7 | 111 | `rwx` | 읽기+쓰기+실행 |
+| 6 | 110 | `rw-` | 읽기+쓰기 |
+| 5 | 101 | `r-x` | 읽기+실행 |
+| 4 | 100 | `r--` | 읽기만 |
+| 0 | 000 | `---` | 없음 |
+
+```
+755 = 7(rwx) 5(r-x) 5(r-x)   소유자는 다 되고, 나머지는 읽기+실행
+644 = 6(rw-) 4(r--) 4(r--)   소유자만 수정, 나머지는 읽기만
+600 = 6(rw-) 0(---) 0(---)   소유자만 접근 (SSH 개인키가 이것)
+```
+
+**왜 하필 755 와 644 가 관행이 되었는가 — `x` 의 의미가 다르기 때문이다.**
+
+| 대상 | `r` | `w` | `x` |
+|---|---|---|---|
+| **파일** | 내용 읽기 | 내용 수정 | **실행** |
+| **디렉토리** | 이름 목록 읽기 | 파일 생성/삭제 | **진입(경로 통과), 내부 항목 stat** |
+
+- **디렉토리 → 755**: `x` 가 없으면 들어갈 수 없다. 남이 통과는 해야 하므로 `x` 를 준다.
+- **일반 파일 → 644**: 실행할 것이 아니므로 `x` 를 주지 않는다. 불필요한 실행 권한은 공격면이다.
+- **스크립트 → 755**: 실행해야 하므로 `x` 를 준다.
+
+이 차이를 실제 출력으로 확인한 것이 [실험 B](#실험-b--디렉토리-권한-755--644--000) 다.
+디렉토리를 `644`(= `rw-r--r--`, `x` 없음)로 만들자 **이름 목록은 읽히는데 상세 정보는 전부 `?`** 로 나왔다.
+`r` 은 "디렉토리에 적힌 이름을 읽는" 권한이고, 이름으로 한 발 더 들어가 파일 정보를 얻으려면
+`x` 가 필요하기 때문이다.
+
+> **숫자만으로 결정되지 않는다.** 실제 접근 가능 여부는 **누가 접근하는가**(root 는 우회 —
+> [TS#2](#ts2))와 **거기까지 가는 경로의 모든 디렉토리 권한**이 함께 작용한다.
+> 홈 디렉토리가 `700` 이면 그 안의 파일이 `777` 이어도 남은 접근할 수 없다.
+
+---
+
+## <a id="17-심층-인터뷰-답안"></a>17) 심층 인터뷰 답안
+
+### <a id="17-1-호스트-포트가-이미-사용-중일-때-어떤-순서로-진단하는가"></a>17-1. "호스트 포트가 이미 사용 중" 일 때 어떤 순서로 진단하는가
+
+**전체 실행 로그:** [`logs/10-port-conflict.log`](logs/10-port-conflict.log) · 요약: [12번](#12-포트-충돌-진단--실패-경로-재현)
+
+순서를 정한 원칙은 **"확률이 높고 권한이 덜 드는 것부터"** 다.
+
+| 순서 | 무엇을 확인 | 명령 | 왜 이 순서인가 |
+|---|---|---|---|
+| 0 | 에러 문구를 정확히 읽는다 | — | `Bind for 0.0.0.0:8080` — **어느 쪽 포트**인지가 문구에 있다 |
+| 1 | 도커가 쓰고 있는가 | `docker ps -a --filter publish=8080` | 가장 흔한 원인. `sudo` 불필요. 이름으로 내 것인지 판단 가능 |
+| 2 | 도커 밖 프로세스인가 | `ss -ltnp 'sport = :8080'` (Linux)<br>`lsof -nP -iTCP:8080 -sTCP:LISTEN` (macOS) | 1에서 안 나오면 여기. 프로세스 이름을 보려면 `sudo` 필요 |
+| 3 | 바인드 주소가 무엇인가 | `docker port <이름>` | `0.0.0.0` 인지 `127.0.0.1` 인지에 따라 충돌 여부가 갈린다 |
+| 4 | 조치를 고른다 | 아래 | 남의 것이면 내 포트를 바꾸고, 내 것이면 비운다 |
+
+**0단계를 따로 둔 이유:** 이 에러에서 가장 많이 하는 실수가 **컨테이너 내부 포트를 의심하는 것**이다.
+문구가 `Bind for 0.0.0.0:8080` 이면 문제는 **호스트 쪽**이고, 컨테이너 내부 포트나 이미지는
+아무 관련이 없다. 여기서 방향을 잘못 잡으면 Dockerfile 을 고치기 시작한다.
+
+**2단계에서 실제로 걸린 함정:** `ss -ltnp` 의 `Process` 칸이 **비어 나왔다.**
+
+```bash
+$ ss -ltnp 'sport = :8080'
+State  Recv-Q Send-Q Local Address:Port Peer Address:Port Process
+LISTEN 0      4096         0.0.0.0:8080      0.0.0.0:*                 ← 이름이 없다
+```
+
+"아무도 안 쓴다" 로 읽으면 안 된다. **내 권한으로 못 보는 것**이다 —
+`docker-proxy` 는 root 소유라 일반 사용자에게는 이름이 감춰진다. `sudo ss -ltnp` 가 필요하다.
+**1단계를 먼저 두어야 하는 실질적 이유가 이것이다.** 권한 없이도 답이 나오고, 대개 거기서 끝난다.
+
+**조치 선택 기준**
+
+| 상황 | 조치 | 명령 |
+|---|---|---|
+| 선점한 것이 **남의 것**이거나 계속 필요 | 내 호스트 포트를 바꾼다 | `-p 8090:8080` (왼쪽만 변경) |
+| 선점한 것이 **내 것**이고 불필요 | 비우고 다시 쓴다 | `docker rm -f <이름>` |
+| 어느 쪽인지 모름 | **포트를 바꾼다** | 남의 프로세스를 죽이는 것은 조치가 아니라 사고 |
+
+**실패한 컨테이너 객체를 지우는 것을 잊지 않는다.** 기동에 실패해도 `Created` 상태로 남아서,
+다음 시도에서 이름 충돌(`Conflict. The container name ... is already in use`)이 난다.
+포트 문제를 고쳤는데 다른 에러가 나서 혼란스러워지는 전형적인 지점이다.
+
+```bash
+$ docker ps -a --filter "name=m1-web-conflict" --format "table {{.Names}}\t{{.Status}}"
+NAMES             STATUS
+m1-web-conflict   Created        ← 지워야 한다
+```
+
+**애초에 안 만나려면** — [12번 예방 3가지](#예방-3가지) 참조.
+이 저장소는 세 번째(스크립트가 포트를 환경변수로 받기)를 채택했다.
+`-P`(도커가 자동 선택)는 충돌은 없애지만 주소가 매번 바뀌어 문서화가 불가능하므로,
+재현성이 목표인 이 미션에는 맞지 않는다.
+
+### <a id="17-2-컨테이너-삭제-후-데이터가-사라지는-것을-어떻게-막는가"></a>17-2. 컨테이너 삭제 후 데이터가 사라지는 것을 어떻게 막는가
+
+**겪은 상황 (재현 실험):** [`logs/07`](logs/07-docker-mount-volume.log) 4번 섹션
+
+```bash
+$ docker exec m1-novol-1 bash -c "echo '컨테이너 내부에만 저장' > /tmp/temp.txt"
+컨테이너 내부에만 저장
+$ docker rm -f m1-novol-1
+$ docker run -d --name m1-novol-2 ubuntu:22.04 sleep infinity    # 같은 이미지
+$ docker exec m1-novol-2 cat /tmp/temp.txt
+cat: /tmp/temp.txt: No such file or directory      ← 사라졌다
+```
+
+**왜 사라지는가:** 컨테이너의 쓰기 계층(writable layer)은 **컨테이너와 수명을 같이한다.**
+`docker rm` 은 그 계층을 통째로 버린다. 이미지 레이어는 읽기 전용이라 애초에 거기 쓰이지도 않았다.
+즉 "사라진 것" 이 아니라 **처음부터 임시 공간에 쓴 것**이다 ([16-1](#16-1-이미지와-컨테이너의-차이--빌드--실행--변경)).
+
+**대안 4가지 — 상황에 따라 고른다**
+
+| # | 방법 | 언제 쓰는가 | 명령 |
+|---|---|---|---|
+| 1 | **명명 볼륨** | 운영 데이터(DB 등). 위치를 Docker 가 관리 | `-v m1-data:/data` |
+| 2 | **바인드 마운트** | 개발 중 소스 반영. 호스트에서 직접 편집해야 할 때 | `-v "$PWD/site":/usr/share/nginx/html` |
+| 3 | **Compose 에 선언** | 구성이 둘 이상이거나 팀과 공유할 때 | `volumes:` 블록 |
+| 4 | **외부 저장소** | 여러 호스트가 공유해야 할 때 | 오브젝트 스토리지 / 관리형 DB |
+
+1번의 검증은 [13번 B](#b-볼륨-영속성--컨테이너를-지워도-데이터가-남는다) 에 있다 —
+컨테이너를 `rm -f` 로 완전히 지운 뒤 새 컨테이너에 같은 볼륨을 붙여 내용을 그대로 읽었다.
+
+**1번과 2번의 선택 기준**
+
+| | 명명 볼륨 | 바인드 마운트 |
+|---|---|---|
+| 위치 | Docker 가 관리 (`/var/lib/docker/volumes/...`) | 내가 지정한 호스트 경로 |
+| 이식성 | 높음 — 이름만 같으면 어느 머신에서든 동작 | 낮음 — 그 경로가 있어야 한다 |
+| 호스트에서 편집 | 불편 | 쉬움 |
+| 적합한 용도 | **운영 데이터 보관** | **개발 중 소스 반영** |
+
+**놓치기 쉬운 3가지**
+
+1. **볼륨은 컨테이너를 지워도 안 지워진다 — 그래서 따로 지워야 한다.**
+   "컨테이너를 다 지웠는데 디스크가 안 줄어든다" 의 원인이다.
+   `docker volume ls` 로 확인하고 `docker volume rm` 으로 지운다 ([10번](#볼륨-정리--컨테이너와-따로-관리된다)).
+2. **`docker rm -v` 나 `docker compose down -v` 는 볼륨까지 지운다.** 반대 방향의 사고다.
+   `-v` 를 습관적으로 붙이면 지켜야 할 데이터를 날린다.
+3. **볼륨이 있다고 백업이 되는 것은 아니다.** 볼륨은 같은 호스트의 디스크에 있다.
+   호스트가 죽으면 같이 죽는다. 정말 중요한 데이터는 별도 백업이 필요하다.
+
+```bash
+# 볼륨 백업 (호스트로 tar 로 빼낸다)
+docker run --rm -v m1-data:/data -v "$PWD":/backup ubuntu \
+  tar czf /backup/m1-data.tar.gz -C /data .
+```
+
+**설계 원칙으로 정리하면:** 컨테이너는 **언제든 지워도 되는 것**으로 만들고,
+지워지면 안 되는 것은 **처음부터 컨테이너 밖에 둔다.** 이 전제가 서면
+"삭제 후 데이터 소실" 이라는 상황 자체가 성립하지 않는다.
+
+### <a id="17-3-가장-어려웠던-지점"></a>17-3. 이 미션에서 가장 어려웠던 지점
+
+**→ [트러블슈팅 #3 — Dev Container 안에서 Docker 실습을 할 수 있는가](#ts3)**
+
+**왜 이것이 가장 어려웠는가:** 나머지 문제들은 명령을 고치면 해결됐지만,
+이것은 **"어디서 작업할 것인가" 라는 전제 자체를 다시 정해야 하는 문제**였다.
+그리고 판단을 잘못하면 그 위에 쌓은 모든 로그를 버려야 했다.
+
+**가설 → 확인 → 조치 요약**
+
+| 단계 | 내용 |
+|---|---|
+| **증상** | Dev Container 안에 `docker` 명령도 `/var/run/docker.sock` 도 없다 |
+| **가설 1** | CLI 만 설치하면 된다 |
+| **확인 1** | ❌ CLI 는 데몬에 명령을 전달할 뿐이다. 붙을 데몬이 없으면 아무것도 못 한다 |
+| **가설 2** | 컨테이너 안에 엔진을 설치한다 (DinD) |
+| **확인 2** | ❌ `grep CapEff /proc/self/status` → `CAP_SYS_ADMIN` 없음. `iptables` 없음, `/dev/net/tun` 없음 → **구조적으로 불가능** |
+| **가설 3** | 호스트 소켓을 연결해 CLI 만 쓴다 (DooD) |
+| **확인 3** | ⚠️ 설치는 되지만 `-v` 경로가 **호스트 기준**으로 해석된다 → 바인드 마운트 실습이 의도대로 동작하지 않는다 |
+| **조치** | Docker 파트를 **호스트에서** 수행. Docker 가 필요 없는 파트(`01`~`03`)는 Dev Container 에서 마무리하고 로그만 옮김 |
+
+**핵심은 가설 3을 "되는데 안 쓴 것" 이라는 점이다.** DooD 는 동작은 한다.
+하지만 이번 미션의 핵심 검증 항목이 **바인드 마운트**인데, DooD 에서는
+`-v $(pwd)/site:/usr/share/nginx/html` 의 경로를 데몬이 **호스트 파일시스템에서** 찾는다.
+컨테이너 안의 그 경로가 아니라. 결과적으로 빈 디렉토리가 마운트되어
+"변경이 반영된다" 를 증명할 수 없다. **"실행이 되는가" 가 아니라 "검증하려는 것을 검증할 수 있는가"**
+로 기준을 바꾼 것이 이 판단의 요점이다.
+
+**결과적으로 얻은 것:** 환경을 나눈 덕분에 같은 스크립트를
+**Dev Container(A) · macOS+OrbStack(B) · Linux 호스트(C)** 세 곳에서 돌려보게 됐고,
+그 과정에서 OS 의존 버그를 두 건 잡았다 — `stat` 옵션 차이(GNU/BSD),
+그리고 macOS 대소문자 미구분으로 저장소를 지울 뻔한 건([TS#4](#ts4)).
+한 환경에서만 돌렸다면 둘 다 못 잡았을 것이다.
+
+**배운 점 (일반화):** 도구가 안 될 때 "설치 방법" 부터 찾는 것은 순서가 틀렸다.
+먼저 **왜 안 되는지 구조를 확인**하고(권한 집합·필요 커널 기능), 그 다음에
+**우회로가 내 목적을 훼손하지 않는지**를 본다. 이번엔 우회로가 있었지만
+목적(바인드 마운트 검증)과 충돌해서 쓰지 않았다.
+
+---
+
+## <a id="18-트러블슈팅"></a>18) 트러블슈팅
+
+총 5건. 이 중 **#3 이 가장 어려웠던 지점**이며 [17-3](#17-3-가장-어려웠던-지점)에 별도로 정리했다.
+
+| # | 문제 | 원인 유형 |
+|---|---|---|
+| [#1](#ts1) | SSH 키를 등록했는데 `Permission denied (publickey)` | 증상과 원인의 층위가 다름 |
+| [#2](#ts2) | 권한을 `000` 으로 바꿨는데도 파일이 읽혔다 | 실행 주체(root)의 특권 |
+| [#3](#ts3) | Dev Container 안에서 Docker 실습이 가능한가 ⭐ | 환경의 구조적 제약 |
+| [#4](#ts4) | 퇴실 스크립트가 저장소를 지울 뻔했다 | OS 간 파일시스템 차이 |
+| [#5](#ts5) | `docker stats --filter` 는 존재하지 않는다 | 명령별 인터페이스 차이 |
 
 ### <a id="ts1"></a>#1. SSH 키를 등록했는데 `Permission denied (publickey)`
 
@@ -1086,7 +2081,9 @@ cat: hello.sh: Permission denied      ← 이제 의도한 대로 막힌다
 
 ---
 
-### <a id="ts3"></a>#3. Dev Container 안에서 Docker 실습을 할 수 있는가
+### <a id="ts3"></a>#3. Dev Container 안에서 Docker 실습을 할 수 있는가 ⭐
+
+> **이 미션에서 가장 어려웠던 지점.** 판단 근거와 일반화는 [17-3](#17-3-가장-어려웠던-지점)에 정리했다.
 
 **문제**
 작업 중인 VS Code Dev Container 안에서 그대로 Docker 실습을 진행하려 했으나 `docker` 명령이 없었다.
@@ -1130,6 +2127,8 @@ $ ls /dev/net/tun
 **해결**
 Docker 파트는 호스트 환경에서 수행하기로 했다. 대신 Docker 가 필요 없는 터미널·권한·Git 파트는
 Dev Container 안에서 먼저 끝내고, 로그는 파일로 남겨 그대로 저장소에 옮겼다.
+이후 포트 충돌·정리 파트는 **같은 데브컨테이너의 호스트 머신(환경 C)** 에서 수행해,
+같은 스크립트가 macOS 와 Linux 양쪽에서 동작하는 것까지 확인했다.
 
 **배운 점**
 "컨테이너 안에서 컨테이너를 돌린다" 는 한 가지 방법이 아니라 성질이 다른 두 가지 방법이고,
@@ -1245,7 +2244,7 @@ CONTAINER ID   NAME              CPU %   MEM USAGE / LIMIT     MEM %   PIDS
 
 ---
 
-## 14) 재현 방법
+## <a id="19-재현-방법"></a>19) 재현 방법
 
 ```bash
 git clone https://github.com/jwyssey/codyssey-mission1.git
@@ -1260,6 +2259,12 @@ bash scripts/03-git-config.sh         # Git 설정 확인 (민감정보 마스�
 
 # Docker 필요
 bash scripts/04-docker-check.sh       # 이하 7번 항목 참조
+bash scripts/05-docker-containers.sh
+bash scripts/06-docker-build-run.sh
+bash scripts/07-docker-mount-volume.sh
+bash scripts/08-docker-compose.sh     # 보너스
+bash scripts/10-port-conflict.sh      # 실패 경로 (포트 충돌 진단)
+bash scripts/11-docker-cleanup.sh     # 목록 확인 및 정리
 
 # 선택 — 미션1 평가 항목이 아니다 (개발 보조 도구)
 bash scripts/09-claude-setup.sh        # Claude Code CLI 설치 / 인증
@@ -1280,7 +2285,7 @@ bash scripts/exit.sh                   # 정리 실행
 bash scripts/09-claude-setup.sh cleanup --purge   # 로그아웃 + 기록/설정/설치본 제거
 ```
 
-### 퇴실 정리 — `exit.sh`
+### <a id="퇴실-정리--exitsh"></a>퇴실 정리 — `exit.sh`
 
 `setup-workstation.sh` 가 "들어올 때" 를 고정한 스크립트라면, `exit.sh` 는 **"나갈 때" 를 고정한 스크립트**다.
 교육장 PC 는 비고정석이라 다음 사용자가 같은 계정으로 그 머신을 쓴다. 퇴실 절차를 기억에 의존하면
@@ -1316,6 +2321,7 @@ bash scripts/exit.sh --all --yes  # 작업 폴더·베이스 이미지까지 전
   **계정명이 일치할 때만** 지우고, 그 외에는 삭제 명령만 안내한다.
 - **베이스 이미지는 기본적으로 남긴다.** 우리가 만든 것이 아니고 같은 머신의 다른 작업이 쓰고 있을 수
   있다. 머신을 완전히 비워야 할 때만 `--purge-images` 로 함께 지운다.
+  ([10번](#일부러-실행하지-않은-명령--prune-계열)에서 `prune` 을 쓰지 않은 것과 같은 원칙이다)
 - **모든 변경은 `apply()` 하나를 통과한다.** `--dry-run` 이 정말 아무것도 바꾸지 않는다는 것을
   함수 한 곳에서 보장하기 위한 것이다. 곳곳에 `if DRY_RUN` 을 흩뿌리면 언젠가 한 곳을 빠뜨린다.
 - **스크립트가 할 수 없는 일은 목록으로 출력한다.** 브라우저 세션, GitHub 에 등록된 SSH 공개키와
@@ -1331,8 +2337,10 @@ bash scripts/exit.sh --all --yes  # 작업 폴더·베이스 이미지까지 전
 
 - **OS 차이는 스크립트가 흡수한다.** `stat` 은 GNU(`-c`)와 BSD/macOS(`-f`)의 옵션이 다르므로
   `scripts/_common.sh` 의 `perm()` 이 `uname` 으로 판별해 알맞은 문법을 쓴다.
+  포트 조회도 마찬가지로 `10-port-conflict.sh` 의 `port_listener_cmd()` 가
+  Linux 는 `ss`, macOS 는 `lsof` 를 고른다.
 - **절대경로를 하드코딩하지 않았다.** 저장소 위치는 스크립트 자신의 경로에서 계산하므로
-  어디에 클론해도 동작한다.
+  어디에 클론해도 동작한다 → [15번](#15-설계-원칙--포트볼륨을-재현-가능하게-만든-방법)
 - `02-permissions.sh` 는 실행 주체에 따라 검증 방식이 갈린다. 일반 사용자로 실행하면 본인 계정으로
   검증하고, root 로 실행하면 `useradd`/`runuser` 로 실습용 사용자를 만든다 (root 는 권한 검사를
   우회하므로 — [트러블슈팅 #2](#ts2)). macOS 에서는 보통 일반 사용자이므로 전자에 해당한다.
@@ -1340,10 +2348,12 @@ bash scripts/exit.sh --all --yes  # 작업 폴더·베이스 이미지까지 전
   실행할 때마다 해당 디렉토리를 새로 만든다. 저장소 파일이나 시스템 파일은 건드리지 않는다.
 - Docker 스크립트가 만드는 컨테이너·볼륨은 모두 `m1-` 접두어를 쓴다. 기존에 돌고 있는 다른
   컨테이너를 건드리지 않기 위한 것이며, 정리도 이 접두어 기준으로만 한다.
+- **포트가 막혀 있으면 환경변수로 바꿔 실행한다.** 스크립트를 수정할 필요가 없다 →
+  [15번](#포트--스크립트가-전부-환경변수로-받는다) · 진단 절차는 [12번](#12-포트-충돌-진단--실패-경로-재현)
 
 ---
 
-## 15) 보안 · 개인정보 처리
+## <a id="20-보안--개인정보-처리"></a>20) 보안 · 개인정보 처리
 
 - 최초 커밋으로 `.gitignore` 를 먼저 올려 `.env`, `*.pem`, `*.key`, 토큰 파일이
   실수로도 올라가지 않게 했다. Public 저장소는 한 번 올라가면 되돌릴 수 없기 때문이다.
@@ -1363,8 +2373,10 @@ bash scripts/exit.sh --all --yes  # 작업 폴더·베이스 이미지까지 전
   (`/Users/<계정명>`) 그대로 두면 계정명이 로그 곳곳에 박힌다. `_common.sh` 의 `run()` 이
   명령과 출력(stderr 포함)을 `mask_home()` 에 통과시켜 `$HOME` 을 `~` 로 줄인다.
   실습이 어느 디렉토리를 대상으로 했는지는 `~` 로도 그대로 드러나므로 정보 손실이 없다.
-  다만 로그의 `-v '~/...'` 는 따옴표 안이라 그대로 붙여 쓰면 확장되지 않는다 —
-  실제 경로는 스크립트가 자기 위치에서 계산하므로 재현 시에는 스크립트를 그대로 실행하면 된다.
+- **저장소를 홈 밖에 클론한 경우도 처리한다.** 환경 C 에서 저장소가 `$HOME` 밖의 마운트에 있었고,
+  그 마운트 이름에 실명이 들어가 있어 `$HOME` 치환만으로는 가려지지 않았다.
+  `mask_home()` 이 저장소 루트가 홈 밖이면 그 경로를 `<repo>` 로 먼저 치환하도록 했다.
+  홈 안이면 `~` 치환으로 이미 가려지므로 기존 로그와 표기를 맞춘다.
 - **`claude auth status` 출력도 마스킹한다.** 이 명령은 로그인 이메일·조직 ID·조직명을 JSON 으로
   그대로 뱉는다. 확인하려는 것은 "로그인됐는가 / 어떤 방식인가" 이지 계정 자체가 아니므로,
   `09-claude-setup.sh` 의 `mask_auth()` 가 해당 필드와 이메일 형태 문자열을 치환한 뒤 출력한다.
@@ -1374,4 +2386,13 @@ bash scripts/exit.sh --all --yes  # 작업 폴더·베이스 이미지까지 전
 - **머신에 남는 자격증명은 퇴실 스크립트로 회수한다.** 저장소에 올리지 않는 것만으로는 부족하다.
   PAT 은 메모리 캐시에, Claude Code 토큰은 로그인 키체인에, SSH 개인키는 파일로 **그 머신에** 남고
   다음 사용자에게 그대로 넘어간다. `scripts/exit.sh` 가 이 세 가지를 한 번에 파기하고,
-  정리 후 남은 것을 같은 기준으로 다시 출력해 눈으로 확인시킨다. → [14번 항목](#퇴실-정리--exitsh)
+  정리 후 남은 것을 같은 기준으로 다시 출력해 눈으로 확인시킨다. → [19번](#퇴실-정리--exitsh)
+- **스크린샷에도 로그와 같은 마스킹 기준을 적용했다.** 캡처는 자동 마스킹이 걸리지 않으므로
+  촬영 단계에서 처리해야 한다.
+  - **터미널 캡처** — 기본 프롬프트에는 `사용자@호스트:/절대/경로$` 가 줄마다 박힌다.
+    이 저장소의 클론 경로에는 실명이 들어가 있어 `PS1='$ '` 로 프롬프트를 비운 뒤 촬영했다.
+    `mask_home()` 이 로그에서 하는 일([위 항목](#20-보안--개인정보-처리))을 화면에서 손으로 한 것이다.
+  - **브라우저 캡처** — 프로필 아이콘에 계정 이름이 표시되어 회색 블록으로 가렸다.
+    주소창과 응답 화면은 증거 자체이므로 원본 그대로 뒀다. 북마크바는 숨기고 탭은 하나만 남겼다.
+  - **⏳ VS Code 캡처를 첨부할 때** — 탐색기 패널의 저장소 절대경로, 다른 저장소 탭,
+    터미널에 남은 토큰 문자열이 함께 찍히기 쉽다. **증거로 필요한 영역만** 들어가도록 확인한다.
