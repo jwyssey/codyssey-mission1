@@ -1,8 +1,8 @@
 # 평가 항목별 대응표 — 미션1
 
 > 이 문서는 평가지의 항목 순서(항목 1~5)를 그대로 따른다.
-> 각 항목마다 **① 어디서 확인하는가(README 앵커) ② 근거 로그 ③ 핵심 요약**을 함께 둔다.
-> 본문 설명은 [`../README.md`](../README.md) 에 있고, 이 문서는 그 색인이다.
+> 각 항목마다 **① 어디서 확인하는가(DETAILS.md 앵커) ② 근거 로그 ③ 핵심 요약**을 함께 둔다.
+> 본문 설명은 [`../DETAILS.md`](../DETAILS.md) 에 있고, 이 문서는 그 색인이다.
 
 **한눈에 보기**
 
@@ -18,9 +18,9 @@
 
 | 무엇 | 왜 자동화 불가 | 위치 | 상태 |
 |---|---|---|---|
-| 브라우저 접속 화면 2회 | 주소창이 보이는 GUI 캡처가 요구사항 | [README 11번](../README.md#브라우저-접속-캡처) | ✅ `port-8080-8081.png` |
-| 대화형 진입 / exec vs attach | 대화형 입력이 필요 | [README 9번](../README.md#대화형-진입-캡처) | ✅ `interactive-run.png` · `exec-vs-attach.png` |
-| VS Code ↔ GitHub 연동 | GUI 상태 캡처 | [README 14번](../README.md#vs-code--github-연동-캡처) | ✅ `github-sync.png` |
+| 브라우저 접속 화면 2회 | 주소창이 보이는 GUI 캡처가 요구사항 | [상세 11번](../DETAILS.md#브라우저-접속-캡처) | ✅ `port-8080-8081.png` |
+| 대화형 진입 / exec vs attach | 대화형 입력이 필요 | [상세 9번](../DETAILS.md#대화형-진입-캡처) | ✅ `interactive-run.png` · `exec-vs-attach.png` |
+| VS Code ↔ GitHub 연동 | GUI 상태 캡처 | [상세 14번](../DETAILS.md#vs-code--github-연동-캡처) | ✅ `github-sync.png` |
 
 **캡처에도 로그와 같은 마스킹 기준을 적용했다.** 터미널 캡처는 `PS1='$ '` 로 홈 경로·계정명이
 찍히지 않게 촬영했고, 브라우저 캡처는 프로필 아이콘의 계정 이름을 가렸다(주소창·본문은 원본).
@@ -31,7 +31,7 @@
 
 ### 1-1. 터미널에서 기본 명령어로 폴더/파일 생성·이동·삭제를 수행한 흔적이 있는가?
 
-- **확인:** [README 5번 — 터미널 기본 조작](../README.md#5-터미널-기본-조작)
+- **확인:** [상세 5번 — 터미널 기본 조작](../DETAILS.md#5-터미널-기본-조작)
 - **로그:** [`logs/01-terminal-basics.log`](../logs/01-terminal-basics.log) (220줄)
 - **스크립트:** [`scripts/01-terminal-basics.sh`](../scripts/01-terminal-basics.sh)
 
@@ -53,7 +53,7 @@
 
 ### 1-2. 파일 권한 변경 결과가 확인되는가?
 
-- **확인:** [README 6번 — 권한 실습](../README.md#6-권한-실습-변경-전--변경-후)
+- **확인:** [상세 6번 — 권한 실습](../DETAILS.md#6-권한-실습-변경-전--변경-후)
 - **로그:** [`logs/02-permissions.log`](../logs/02-permissions.log) (215줄)
 
 **변경 전/후를 표로 나란히 제시했고, 실패 출력까지 남겼다.**
@@ -67,13 +67,13 @@
 **이름 목록은 읽히는데 `stat` 이 막혀 상세가 전부 `?`** 로 나온다.
 
 > root 는 권한 검사를 우회하므로(`CAP_DAC_OVERRIDE`) 실습용 일반 사용자
-> `codyssey_test` 로 검증했다 → [트러블슈팅 #2](../README.md#ts2)
+> `codyssey_test` 로 검증했다 → [트러블슈팅 #2](../DETAILS.md#ts2)
 
 ---
 
 ### 1-3. `docker --version` 이 출력되고, Docker 가 동작 가능한 상태인가?
 
-- **확인:** [README 9번 — 설치 및 데몬 확인](../README.md#설치-및-데몬-확인)
+- **확인:** [상세 9번 — 설치 및 데몬 확인](../DETAILS.md#설치-및-데몬-확인)
 - **로그:** [`logs/04-docker-check.log`](../logs/04-docker-check.log) 0~1번 섹션
 
 **CLI 존재와 데몬 연결을 나눠서 확인했다.** CLI 가 있어도 데몬이 없으면 아무것도 못 하기 때문이다.
@@ -86,11 +86,11 @@ $ docker info --format "Server Version: {{.ServerVersion}} / OS: {{.OperatingSys
 Server Version: 28.5.2 / OS: OrbStack          # 데몬이 응답했다 = 동작 가능
 ```
 
-세 환경 모두에서 확인했다 → [README 2번 — 실행 환경](../README.md#2-실행-환경)
+세 환경 모두에서 확인했다 → [상세 2번 — 실행 환경](../DETAILS.md#2-실행-환경)
 
 | 환경 | Docker | 상태 |
 |---|---|---|
-| A (Dev Container) | 없음 | 구조적으로 불가 → [TS#3](../README.md#ts3) |
+| A (Dev Container) | 없음 | 구조적으로 불가 → [TS#3](../DETAILS.md#ts3) |
 | B (macOS + OrbStack) | 28.5.2 | ✅ `04`~`08` 수행 |
 | C (Linux 호스트) | 27.1.1 | ✅ `10`, `11` 수행 |
 
@@ -98,7 +98,7 @@ Server Version: 28.5.2 / OS: OrbStack          # 데몬이 응답했다 = 동작
 
 ### 1-4. `docker run hello-world` 가 정상 실행되는가?
 
-- **확인:** [README 9번 — hello-world 실행](../README.md#hello-world-실행--이미지가-없으면-자동으로-받아온다)
+- **확인:** [상세 9번 — hello-world 실행](../DETAILS.md#hello-world-실행--이미지가-없으면-자동으로-받아온다)
 - **로그:** [`logs/04-docker-check.log`](../logs/04-docker-check.log) 3번 섹션
 
 ```bash
@@ -119,7 +119,7 @@ This message shows that your installation appears to be working correctly.
 
 ### 1-5. 이미지/컨테이너 목록 확인 및 정리 흔적이 있는가?
 
-- **확인:** [README 10번 — 이미지/컨테이너 목록 확인 및 정리](../README.md#10-이미지컨테이너-목록-확인-및-정리)
+- **확인:** [상세 10번 — 이미지/컨테이너 목록 확인 및 정리](../DETAILS.md#10-이미지컨테이너-목록-확인-및-정리)
 - **로그:** [`logs/11-docker-cleanup.log`](../logs/11-docker-cleanup.log) (229줄) — 이 항목 전용
 - **보조 로그:** [`logs/04`](../logs/04-docker-check.log) (목록·중지·삭제), [`logs/07`](../logs/07-docker-mount-volume.log) (볼륨 삭제)
 
@@ -155,7 +155,7 @@ This message shows that your installation appears to be working correctly.
 
 ### 1-6. Dockerfile 로 이미지 빌드가 가능한가?
 
-- **확인:** [README 8번 — 커스텀 이미지 설계](../README.md#8-커스텀-이미지-설계) · [README 11번 — 빌드 성공](../README.md#커스텀-이미지-빌드-성공)
+- **확인:** [상세 8번 — 커스텀 이미지 설계](../DETAILS.md#8-커스텀-이미지-설계) · [상세 11번 — 빌드 성공](../DETAILS.md#커스텀-이미지-빌드-성공)
 - **파일:** [`docker/Dockerfile`](../docker/Dockerfile)
 - **로그:** [`logs/06-docker-build-run.log`](../logs/06-docker-build-run.log) · [`logs/10`](../logs/10-port-conflict.log) 0번 섹션 (환경 C 재현)
 
@@ -178,7 +178,7 @@ This message shows that your installation appears to be working correctly.
 
 ### 1-7. 매핑된 포트로 접속이 가능한가?
 
-- **확인:** [README 11번 — 포트 매핑 및 접속 증거](../README.md#11-포트-매핑-및-접속-증거)
+- **확인:** [상세 11번 — 포트 매핑 및 접속 증거](../DETAILS.md#11-포트-매핑-및-접속-증거)
 - **로그:** [`logs/06-docker-build-run.log`](../logs/06-docker-build-run.log)
 
 **접속 성공 3회 (요구는 2회)**
@@ -201,7 +201,7 @@ X-Served-By: 45fcd98b3916      # :8081
 `HEALTHCHECK` 가 `healthy` 로 통과한 것까지 확인했다.
 
 **브라우저 접속 화면 캡처** — 두 창을 나란히 띄워 한 장에 담았다
-([`docs/img/port-8080-8081.png`](img/port-8080-8081.png) · [README 11번](../README.md#브라우저-접속-캡처)).
+([`docs/img/port-8080-8081.png`](img/port-8080-8081.png) · [상세 11번](../DETAILS.md#브라우저-접속-캡처)).
 주소창의 `:8080` / `:8081` 이 다르고 **응답 내용은 동일**한 것이 한눈에 보인다 —
 "같은 이미지 + 다른 호스트 포트" 의 시각적 증거다.
 
@@ -211,7 +211,7 @@ X-Served-By: 45fcd98b3916      # :8081
 
 ### <a id="1-8-docker-볼륨-데이터가-컨테이너-삭제-후에도-유지되는가"></a>1-8. Docker 볼륨 데이터가 컨테이너 삭제 후에도 유지되는가?
 
-- **확인:** [README 13번 B — 볼륨 영속성](../README.md#b-볼륨-영속성--컨테이너를-지워도-데이터가-남는다)
+- **확인:** [상세 13번 B — 볼륨 영속성](../DETAILS.md#b-볼륨-영속성--컨테이너를-지워도-데이터가-남는다)
 - **로그:** [`logs/07-docker-mount-volume.log`](../logs/07-docker-mount-volume.log)
 
 **절차와 결과**
@@ -230,13 +230,13 @@ X-Served-By: 45fcd98b3916      # :8081
 컨테이너 삭제 후 `No such file or directory` 로 사라졌다.
 두 실험을 나란히 두어 "볼륨이 있고 없고" 의 차이가 원인임을 분리했다.
 
-바인드 마운트 검증(호스트 변경 전/후 비교)은 [README 13번 A](../README.md#a-바인드-마운트--호스트-변경이-즉시-반영된다).
+바인드 마운트 검증(호스트 변경 전/후 비교)은 [상세 13번 A](../DETAILS.md#a-바인드-마운트--호스트-변경이-즉시-반영된다).
 
 ---
 
 ### 1-9. Git 설정 및 GitHub 연동이 확인되는가?
 
-- **확인:** [README 14번 — Git 설정 및 GitHub 연동](../README.md#14-git-설정-및-github-연동)
+- **확인:** [상세 14번 — Git 설정 및 GitHub 연동](../DETAILS.md#14-git-설정-및-github-연동)
 - **로그:** [`logs/03-git-config.log`](../logs/03-git-config.log)
 
 ```bash
@@ -252,14 +252,14 @@ $ git status -sb                → ## main...origin/main    (원격과 동일 =
 `main...origin/main` 이 일치한다는 것이 push 성공의 직접 증거다.
 
 **연동 증거 캡처** — VS Code 통합 터미널에서 원격 상태를 한 화면에 확인했다
-([README 14번](../README.md#vs-code--github-연동-캡처)).
+([상세 14번](../DETAILS.md#vs-code--github-연동-캡처)).
 
 ![VS Code ↔ GitHub 연동](img/github-sync.png)
 
 `git ls-remote` 는 로컬 캐시가 아니라 **GitHub 서버에 매번 새로 조회**하는 명령이므로,
 그 출력이 로컬 `HEAD` 와 일치한다는 것이 인증·연동이 성립했다는 직접 증거다.
 
-**계정(Accounts) 메뉴 등록 화면 대신 이 증거를 쓴 이유**는 README 에 근거와 함께 적었다.
+**계정(Accounts) 메뉴 등록 화면 대신 이 증거를 쓴 이유**는 [상세 기록](../DETAILS.md#vs-code--github-연동-캡처)에 근거와 함께 적었다.
 요약하면 (1) VS Code 는 GitHub 계정을 요구하는 확장이 있을 때만 로그인 항목을 노출하는데
 이 환경에는 그런 확장이 없었고, (2) 계정을 등록하려면 설정 동기화를 켜야 해서
 공용 머신에 세션이 남는다 — 이 저장소의 퇴실 정리 원칙과 충돌한다.
@@ -271,7 +271,7 @@ $ git status -sb                → ## main...origin/main    (원격과 동일 =
 
 ### 2-1. 프로젝트 디렉토리 구조를 어떤 기준으로 구성했는지 설명할 수 있는가?
 
-- **확인:** [README 4번 — 저장소 구조와 구성 기준](../README.md#4-저장소-구조와-구성-기준)
+- **확인:** [상세 4번 — 저장소 구조와 구성 기준](../DETAILS.md#4-저장소-구조와-구성-기준)
 
 **기준 한 문장: "수명과 생산자가 다른 것은 섞지 않는다."**
 
@@ -303,7 +303,7 @@ $ git status -sb                → ## main...origin/main    (원격과 동일 =
 
 ### 2-2. 포트/볼륨 설정을 어떤 방식으로 재현 가능하게 정리했는지 설명할 수 있는가?
 
-- **확인:** [README 15번 — 설계 원칙](../README.md#15-설계-원칙--포트볼륨을-재현-가능하게-만든-방법)
+- **확인:** [상세 15번 — 설계 원칙](../DETAILS.md#15-설계-원칙--포트볼륨을-재현-가능하게-만든-방법)
 
 **원칙: 환경에 따라 달라지는 값은 이미지에 굽지 않고 실행 시점에 주입한다.
 그리고 그 주입 방법을 파일에 적어 버전관리 대상으로 만든다.**
@@ -354,7 +354,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 ### <a id="3-1-이미지와-컨테이너의-차이를-빌드실행변경-관점에서-구분해-설명할-수-있는가"></a>3-1. 이미지와 컨테이너의 차이를 "빌드/실행/변경" 관점에서 구분해 설명할 수 있는가?
 
-- **확인:** [README 16-1](../README.md#16-1-이미지와-컨테이너의-차이--빌드--실행--변경)
+- **확인:** [상세 16-1](../DETAILS.md#16-1-이미지와-컨테이너의-차이--빌드--실행--변경)
 - **근거 로그:** [`logs/11`](../logs/11-docker-cleanup.log) · [`logs/06`](../logs/06-docker-build-run.log) · [`logs/07`](../logs/07-docker-mount-volume.log)
 
 | 관점 | 이미지 | 컨테이너 |
@@ -381,7 +381,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 ### 3-2. 컨테이너 내부 포트로 직접 접속할 수 없는 이유와 필요한 이유를 설명할 수 있는가?
 
-- **확인:** [README 16-2](../README.md#16-2-컨테이너-내부-포트로-왜-직접-접속할-수-없는가)
+- **확인:** [상세 16-2](../DETAILS.md#16-2-컨테이너-내부-포트로-왜-직접-접속할-수-없는가)
 - **근거 로그:** [`logs/10`](../logs/10-port-conflict.log) · [`logs/06`](../logs/06-docker-build-run.log) · [`logs/08`](../logs/08-docker-compose.log)
 
 **왜 안 되는가 — 포트가 열리는 "곳" 이 다르다**
@@ -420,7 +420,7 @@ Bind for 0.0.0.0:8080 failed: port is already allocated.
 
 ### 3-3. 절대 경로/상대 경로를 어떤 상황에서 선택하는지 설명할 수 있는가?
 
-- **확인:** [README 16-3](../README.md#16-3-절대경로--상대경로는-언제-무엇을-고르는가) · 실증은 [README 5번](../README.md#절대경로-vs-상대경로)
+- **확인:** [상세 16-3](../DETAILS.md#16-3-절대경로--상대경로는-언제-무엇을-고르는가) · 실증은 [상세 5번](../DETAILS.md#절대경로-vs-상대경로)
 - **로그:** [`logs/01-terminal-basics.log`](../logs/01-terminal-basics.log)
 
 **차이:** 절대경로는 `/` 부터 적어 **현재 위치와 무관하게 항상 같은 대상**을 가리킨다.
@@ -436,20 +436,20 @@ Bind for 0.0.0.0:8080 failed: port is already allocated.
 | `docker run -v` 호스트 경로 | **절대경로 필수** | 데몬이 해석 — 내 현재 위치와 무관 |
 | 설정 파일 안의 경로 | 절대경로 | 누가 어디서 읽을지 모른다 |
 | 저장소 안 파일끼리의 참조 | 상대경로 | 저장소가 옮겨져도 관계 유지 |
-| README 문서 링크 | 상대경로 | 클론 위치·GitHub 웹 양쪽에서 동작 |
+| 문서 안의 링크 | 상대경로 | 클론 위치·GitHub 웹 양쪽에서 동작 |
 | 손으로 치는 명령 | 상대경로 | 현재 위치를 내가 안다 |
 
 **이 저장소의 적용:** `REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"` —
 **절대경로를 쓰되 값은 런타임에 구한다.** 하드코딩된 절대경로는 남의 머신에서 깨진다.
 
 > 실제로 겪은 함정: 대소문자만 다른 경로가 Linux 와 macOS 에서 다른 대상을 가리켰다
-> → [트러블슈팅 #4](../README.md#ts4)
+> → [트러블슈팅 #4](../DETAILS.md#ts4)
 
 ---
 
 ### 3-4. 파일 권한 숫자 표기(예: 755, 644)가 어떤 규칙으로 결정되는지 설명할 수 있는가?
 
-- **확인:** [README 16-4](../README.md#16-4-권한-숫자-표기는-어떤-규칙으로-결정되는가) · 실증은 [README 6번](../README.md#6-권한-실습-변경-전--변경-후)
+- **확인:** [상세 16-4](../DETAILS.md#16-4-권한-숫자-표기는-어떤-규칙으로-결정되는가) · 실증은 [상세 6번](../DETAILS.md#6-권한-실습-변경-전--변경-후)
 - **로그:** [`logs/02-permissions.log`](../logs/02-permissions.log)
 
 **규칙은 "3비트를 묶어 8진수 한 자리로 쓴다" 하나다.**
@@ -478,7 +478,7 @@ Bind for 0.0.0.0:8080 failed: port is already allocated.
 `r` 은 "이름을 읽는" 권한이고, 이름으로 한 발 더 들어가 정보를 얻으려면 `x` 가 필요하다.
 
 > **숫자만으로 결정되지 않는다.** 실제 접근 가능 여부는 **누가 접근하는가**(root 는 우회 —
-> [TS#2](../README.md#ts2))와 **경로상의 모든 디렉토리 권한**이 함께 작용한다.
+> [TS#2](../DETAILS.md#ts2))와 **경로상의 모든 디렉토리 권한**이 함께 작용한다.
 
 ---
 
@@ -486,7 +486,7 @@ Bind for 0.0.0.0:8080 failed: port is already allocated.
 
 ### 4-1. "호스트 포트가 이미 사용 중" 이라 포트 매핑이 실패한다면, 어떤 순서로 원인을 진단할지 설명할 수 있는가?
 
-- **확인:** [README 17-1](../README.md#17-1-호스트-포트가-이미-사용-중일-때-어떤-순서로-진단하는가) · 실행 요약 [README 12번](../README.md#12-포트-충돌-진단--실패-경로-재현)
+- **확인:** [상세 17-1](../DETAILS.md#17-1-호스트-포트가-이미-사용-중일-때-어떤-순서로-진단하는가) · 실행 요약 [상세 12번](../DETAILS.md#12-포트-충돌-진단--실패-경로-재현)
 - **로그:** [`logs/10-port-conflict.log`](../logs/10-port-conflict.log) (203줄) — **의도적으로 재현한 실패 경로**
 - **스크립트:** [`scripts/10-port-conflict.sh`](../scripts/10-port-conflict.sh)
 
@@ -539,7 +539,7 @@ on endpoint m1-web-conflict: Bind for 0.0.0.0:8080 failed: port is already alloc
 
 ### 4-2. 컨테이너 삭제 후 데이터가 사라진 경험이 있다면, 이를 방지하기 위한 대안을 설명할 수 있는가?
 
-- **확인:** [README 17-2](../README.md#17-2-컨테이너-삭제-후-데이터가-사라지는-것을-어떻게-막는가)
+- **확인:** [상세 17-2](../DETAILS.md#17-2-컨테이너-삭제-후-데이터가-사라지는-것을-어떻게-막는가)
 - **로그:** [`logs/07-docker-mount-volume.log`](../logs/07-docker-mount-volume.log) 4번 섹션 (재현 실험)
 
 **겪은 상황 — 대조 실험으로 재현했다**
@@ -595,7 +595,7 @@ docker run --rm -v m1-data:/data -v "$PWD":/backup ubuntu \
 
 ### 4-3. 이 미션에서 가장 어려웠던 지점과, 해결 과정(가설 → 확인 → 조치)을 근거와 함께 설명할 수 있는가?
 
-- **확인:** [README 17-3](../README.md#17-3-가장-어려웠던-지점) · 원본 기록 [트러블슈팅 #3](../README.md#ts3)
+- **확인:** [상세 17-3](../DETAILS.md#17-3-가장-어려웠던-지점) · 원본 기록 [트러블슈팅 #3](../DETAILS.md#ts3)
 
 **가장 어려웠던 지점: Dev Container 안에서 Docker 실습을 할 수 있는가.**
 
@@ -621,7 +621,7 @@ docker run --rm -v m1-data:/data -v "$PWD":/backup ubuntu \
 **결과적으로 얻은 것:** 환경을 나눈 덕분에 같은 스크립트를 세 환경
 (Dev Container / macOS+OrbStack / Linux 호스트)에서 돌리게 됐고,
 그 과정에서 OS 의존 버그 2건을 잡았다 — `stat` 옵션 차이(GNU/BSD)와
-macOS 대소문자 미구분으로 저장소를 지울 뻔한 건([TS#4](../README.md#ts4)).
+macOS 대소문자 미구분으로 저장소를 지울 뻔한 건([TS#4](../DETAILS.md#ts4)).
 한 환경에서만 돌렸다면 둘 다 못 잡았다.
 
 **일반화:** 도구가 안 될 때 "설치 방법" 부터 찾는 것은 순서가 틀렸다.
@@ -629,7 +629,7 @@ macOS 대소문자 미구분으로 저장소를 지울 뻔한 건([TS#4](../READ
 그 다음 **우회로가 내 목적을 훼손하지 않는지**를 본다.
 
 **다른 트러블슈팅 4건도 같은 형식(문제 → 가설 → 확인 → 해결 → 배운 점)으로 기록했다**
-→ [README 18번](../README.md#18-트러블슈팅)
+→ [상세 18번](../DETAILS.md#18-트러블슈팅)
 
 ---
 
@@ -637,11 +637,11 @@ macOS 대소문자 미구분으로 저장소를 지울 뻔한 건([TS#4](../READ
 
 | 보너스 과제 | 수행 | 확인 위치 | 로그 |
 |---|---|---|---|
-| Docker Compose 기초 (단일 서비스) | ✅ | [README 13번 하단](../README.md#보너스-docker-compose-검증-결과) | [`logs/08`](../logs/08-docker-compose.log) |
+| Docker Compose 기초 (단일 서비스) | ✅ | [상세 13번 하단](../DETAILS.md#보너스-docker-compose-검증-결과) | [`logs/08`](../logs/08-docker-compose.log) |
 | Compose 멀티 컨테이너 + 컨테이너 간 통신 | ✅ | 동일 | 동일 |
 | Compose 운영 명령 (`up`/`down`/`ps`/`logs`) | ✅ | 동일 | 동일 |
-| 환경 변수로 포트/모드 변경 | ✅ | [README 11번](../README.md#환경변수로-컨테이너-내부-포트-변경-설정과-코드의-분리) | [`logs/06`](../logs/06-docker-build-run.log) |
-| GitHub SSH 키 설정 | ✅ | [README 14번 하단](../README.md#보너스-ssh-키-인증-설정) | — |
+| 환경 변수로 포트/모드 변경 | ✅ | [상세 11번](../DETAILS.md#환경변수로-컨테이너-내부-포트-변경-설정과-코드의-분리) | [`logs/06`](../logs/06-docker-build-run.log) |
+| GitHub SSH 키 설정 | ✅ | [상세 14번 하단](../DETAILS.md#보너스-ssh-키-인증-설정) | — |
 
 **Compose 멀티 컨테이너:** 웹 서버(`codyssey-web:1.0`) + 보조 서비스(`redis:7-alpine`).
 서비스 이름이 호스트명으로 등록되는 것을 **양방향 + 실패 케이스**로 확인했다.
@@ -660,4 +660,4 @@ nginx 가 여는 포트와 응답 헤더를 바꿨다. 설정과 코드의 분�
 **SSH 키:** ed25519 키를 생성해 GitHub 에 등록하고 인증 성공을 확인했다.
 한 머신에서 두 계정을 섞지 않기 위해 `includeIf` 로 폴더 단위 분리까지 구성했고,
 `credential.helper` 누적 문제와 `IdentitiesOnly=yes` 의 역할도 기록했다.
-관련 트러블슈팅: [#1 — `Permission denied (publickey)`](../README.md#ts1)
+관련 트러블슈팅: [#1 — `Permission denied (publickey)`](../DETAILS.md#ts1)
