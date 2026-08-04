@@ -88,14 +88,24 @@ cat <<'EOF'
       → 확인:  docker ps -a --filter "name=m1-interactive"
 
   [8-2] exec 로 진입 후 나오기 — 컨테이너는 유지된다
+      docker rm -f m1-keeper 2>/dev/null
+      docker run -dit --name m1-keeper ubuntu:22.04 bash
       docker exec -it m1-keeper bash
+        (내부에서)  echo "exec 로 들어온 세션"
         (내부에서)  exit
+      → exec 의 exit 는 "추가로 띄운 bash" 를 끝낼 뿐이다.
       → 확인:  docker ps --filter "name=m1-keeper"     ← 여전히 Up 이다
 
-  [8-3] attach 로 붙은 뒤 Ctrl+C — 컨테이너까지 종료된다
+  [8-3] attach 로 붙은 뒤 exit — 컨테이너까지 종료된다
       docker attach m1-keeper
-        (Ctrl+C 입력)
+        (프롬프트가 나오면)  exit
+      → attach 는 PID 1 인 bash 에 직접 붙으므로, 그 bash 를 끝내면 컨테이너도 끝난다.
       → 확인:  docker ps -a --filter "name=m1-keeper"  ← Exited 로 바뀐다
+
+      주의: Ctrl+C 로는 종료되지 않는다. attach 는 SIGINT 를 PID 1 에 전달하지만
+            PID 1 은 핸들러를 등록하지 않은 시그널을 무시한다(커널이 전달하지 않는다).
+            docker stop 이 sleep 컨테이너에서 10초를 기다렸다가 Exited(137) 로
+            끝나는 것과 같은 원리다. 살려둔 채 빠져나오려면 Ctrl+P, Ctrl+Q 를 쓴다.
 
   [8-4] 정리
       docker rm -f m1-keeper m1-interactive
