@@ -1,0 +1,203 @@
+
+===============================================================
+  0. 준비 — 실습 이미지 확보
+===============================================================
+
+── 06 스크립트에서 만든 codyssey-web:1.0 을 쓴다. 없으면 여기서 빌드한다.
+
+── 이미 존재하므로 빌드를 건너뛴다.
+
+$ docker images codyssey-web
+REPOSITORY     TAG       IMAGE ID       CREATED              SIZE
+codyssey-web   1.0       e87eec5b7f2b   About a minute ago   48.2MB
+
+
+===============================================================
+  1. 정상 기동 — 호스트 8080 를 점유시킨다
+===============================================================
+
+$ docker run -d -p 8080:8080 --name m1-web-hold codyssey-web:1.0
+530f9d2ceb999db46599c7e0eccffd82fd5ec868f50cb97779509000352447cb
+
+$ curl -s http://localhost:8080/healthz
+ok
+
+
+===============================================================
+  2. 실패 재현 — 같은 호스트 포트로 두 번째 컨테이너를 띄운다
+===============================================================
+
+── 컨테이너 내부 포트(8080)는 아무 문제가 없다. 문제는 호스트 쪽 8080 하나뿐이다.
+
+$ docker run -d -p 8080:8080 --name m1-web-conflict codyssey-web:1.0
+b7ab4906335e4842fad37b4fadb7d7b69746cad720efdecad0879a46a0e9cdd5
+docker: Error response from daemon: driver failed programming external connectivity on endpoint m1-web-conflict (129854a804bf9a302cae9e709ffa353b0518ba90150b51056f181469a627d9bf): Bind for 0.0.0.0:8080 failed: port is already allocated.
+(exit code: 125)
+
+── 실패해도 컨테이너 객체는 Created 상태로 남는다. 이름 충돌을 막으려면 지워야 한다.
+
+$ docker ps -a --filter "name=m1-web-conflict" --format "table {{.Names}}\t{{.Status}}"
+NAMES             STATUS
+m1-web-conflict   Created
+
+
+===============================================================
+  3. 진단 1단계 — 도커가 쓰고 있는가 (가장 흔한 원인부터)
+===============================================================
+
+── publish 필터는 '그 포트를 호스트로 공개한 컨테이너' 를 직접 찾아준다.
+
+$ docker ps -a --filter publish=8080 --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+NAMES         STATUS                           PORTS
+m1-web-hold   Up 1 second (health: starting)   80/tcp, 0.0.0.0:8080->8080/tcp, :::8080->8080/tcp
+
+── 위에서 이름이 나오면 원인은 도커 안에 있다. 내가 띄운 것인지 이름으로 판단한다.
+
+
+===============================================================
+  4. 진단 2단계 — 도커 밖의 호스트 프로세스인가
+===============================================================
+
+── 3단계에서 아무것도 안 나오면 도커가 아닌 다른 프로세스가 잡고 있는 것이다.
+
+── OS 마다 확인 명령이 다르다. 여기서는 실행 중인 OS 에 맞는 명령을 쓴다.
+
+$ ss -ltnp 'sport = :8080'
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      4096         0.0.0.0:8080      0.0.0.0:*          
+LISTEN 0      4096            [::]:8080         [::]:*          
+
+── 도커가 공개한 포트는 이 목록에 docker-proxy 또는 OrbStack 헬퍼로 나타난다.
+
+── 그 외 이름(node, nginx, java 등)이면 도커와 무관한 프로세스다.
+
+── 단, 프로세스 이름은 소켓 소유자만 볼 수 있다. docker-proxy 는 root 소유라 일반 사용자로
+
+── 실행하면 Process 칸이 비어 나온다 — '아무도 안 쓴다' 가 아니라 '못 본다' 는 뜻이다.
+
+── 이름까지 보려면 sudo 가 필요하다. 그래서 3단계(docker ps --filter publish)를 먼저 본 것이다.
+
+
+===============================================================
+  5. 진단 3단계 — 바인드 주소까지 본다 (0.0.0.0 vs 127.0.0.1)
+===============================================================
+
+── 같은 포트 번호라도 어느 주소에 바인드했는지에 따라 충돌 여부가 갈린다.
+
+$ docker port m1-web-hold
+8080/tcp -> 0.0.0.0:8080
+8080/tcp -> [::]:8080
+
+$ docker ps --filter "name=m1-web-hold" --format "table {{.Names}}\t{{.Ports}}"
+NAMES         PORTS
+m1-web-hold   80/tcp, 0.0.0.0:8080->8080/tcp, :::8080->8080/tcp
+
+
+===============================================================
+  6. 조치 A — 호스트 포트만 바꿔 재시도 (컨테이너 포트는 그대로)
+===============================================================
+
+── -p 는 매핑이므로 왼쪽(호스트)만 바꾸면 된다. 이미지도 설정도 건드릴 필요가 없다.
+
+$ docker rm -f m1-web-conflict
+m1-web-conflict
+
+$ docker run -d -p 8090:8080 --name m1-web-alt codyssey-web:1.0
+10432b8292af4246ce85efa7a72efa66bf3749ebbe7540ab256ed31b973942f0
+
+$ curl -s http://localhost:8090/healthz
+ok
+
+── 컨테이너 내부 포트가 둘 다 8080 인데도 공존한다 — 충돌한 것은 호스트 포트뿐이었다.
+
+$ docker ps --filter "name=^m1-web" --format "table {{.Names}}\t{{.Ports}}"
+NAMES         PORTS
+m1-web-alt    80/tcp, 0.0.0.0:8090->8080/tcp, :::8090->8080/tcp
+m1-web-hold   80/tcp, 0.0.0.0:8080->8080/tcp, :::8080->8080/tcp
+
+
+===============================================================
+  7. 조치 B — 원래 포트를 비우고 다시 쓴다
+===============================================================
+
+── 선점한 쪽이 내가 만든 것이고 더 이상 필요 없다면 이쪽이 맞다.
+
+$ docker rm -f m1-web-hold
+m1-web-hold
+
+$ ss -ltnp 'sport = :8080'
+State Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+
+── 위 출력이 비었다면 포트가 풀린 것이다. 이제 같은 포트로 다시 띄울 수 있다.
+
+$ docker run -d -p 8080:8080 --name m1-web-retry codyssey-web:1.0
+bab26b3ffa8ac36e796c1c06d77d8959baea0563afa4b9d4c925d7ed1703ffed
+
+$ curl -s http://localhost:8080/healthz
+ok
+
+
+===============================================================
+  8. 예방 1 — 공개 범위를 좁힌다 (127.0.0.1 바인드)
+===============================================================
+
+── -p 8080:8080 은 0.0.0.0 에 바인드해 같은 네트워크의 다른 기기에서도 접근된다.
+
+── 호스트 주소를 명시하면 로컬에서만 열리므로, 교육장 같은 공용 네트워크에서 안전하다.
+
+$ docker run -d -p 127.0.0.1:8091:8080 --name m1-web-localonly codyssey-web:1.0
+f229dd099bb062567f97f46a611cb47aaf229ff9c64c4bc6d339ca171974dfba
+
+$ docker port m1-web-localonly
+8080/tcp -> 127.0.0.1:8091
+
+
+===============================================================
+  9. 예방 2 — 포트를 도커가 고르게 한다 (-P)
+===============================================================
+
+── 충돌 자체를 피하려면 호스트 포트를 사람이 정하지 않는 방법도 있다.
+
+── -P 는 EXPOSE 된 포트를 비어 있는 임의의 호스트 포트에 연결한다.
+
+$ docker run -d -P --name m1-web-randport codyssey-web:1.0
+7dfb935e148469ee0b3c114e3bdd3e367ba03367d402ea45d21d45ae153adaf2
+
+$ docker port m1-web-randport
+80/tcp -> 0.0.0.0:32770
+80/tcp -> [::]:32770
+8080/tcp -> 0.0.0.0:32771
+8080/tcp -> [::]:32771
+
+── 대신 주소가 매번 바뀌므로, 브라우저로 확인할 때는 docker port 로 먼저 조회해야 한다.
+
+
+===============================================================
+  10. 예방 3 — 스크립트가 포트를 환경변수로 받는다
+===============================================================
+
+  이 저장소의 Docker 스크립트는 호스트 포트를 전부 환경변수로 덮어쓸 수 있다.
+  교육장 PC 에서 기본 포트가 이미 쓰이고 있어도 스크립트를 고칠 필요가 없다.
+
+      PORT_A=9080 PORT_B=9081 PORT_C=9083 bash scripts/06-docker-build-run.sh
+      PORT_M=9084                         bash scripts/07-docker-mount-volume.sh
+      HOST_PORT=9082                      bash scripts/08-docker-compose.sh
+      PORT_X=9090 PORT_ALT=9091           bash scripts/10-port-conflict.sh
+
+
+===============================================================
+  11. 정리
+===============================================================
+
+$ docker ps -a --filter "name=^m1-" --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
+NAMES              STATUS                                     PORTS
+m1-web-randport    Up Less than a second (health: starting)   0.0.0.0:32770->80/tcp, :::32770->80/tcp, 0.0.0.0:32771->8080/tcp, :::32771->8080/tcp
+m1-web-localonly   Up Less than a second (health: starting)   80/tcp, 127.0.0.1:8091->8080/tcp
+m1-web-retry       Up 2 seconds (health: starting)            80/tcp, 0.0.0.0:8080->8080/tcp, :::8080->8080/tcp
+m1-web-alt         Up 4 seconds (health: starting)            80/tcp, 0.0.0.0:8090->8080/tcp, :::8090->8080/tcp
+
+$ docker ps -a --filter "name=^m1-" --format "table {{.Names}}\t{{.Status}}"
+NAMES     STATUS
+
+── 실습 컨테이너를 모두 제거했다.
+
