@@ -3,14 +3,13 @@
 > 터미널 · Docker · Git/GitHub 세 가지 도구를 직접 세팅하고, **"실행 결과로" 검증**한 전체 기록.
 > 모든 명령은 입력과 출력을 함께 로그로 남겼으며, 이 문서에서 전부 링크로 접근할 수 있다.
 >
-> **요약본을 먼저 보려면 → [`README.md`](README.md)** (A4 2장 분량)
-> 평가 항목별 대응은 → [`docs/EVALUATION.md`](docs/EVALUATION.md)
+> 평가 항목별 대응은 → [`README.md`](README.md)
 
 ---
 
 ## <a id="0-평가-항목-대응-요약"></a>0) 평가 항목 대응 요약
 
-평가지 항목별 근거 위치를 먼저 정리한다. 항목별 상세 답안은 **[`docs/EVALUATION.md`](docs/EVALUATION.md)** 에 따로 두었다.
+평가지 항목별 근거 위치를 먼저 정리한다. 항목별 답안은 [`README.md`](README.md) 에 평가지 순서 그대로 두었다.
 
 | 평가 항목 | 확인 지점 | 로그 |
 |---|---|---|
@@ -299,7 +298,6 @@ codyssey-mission1/
 │   ├── nginx/default.conf.template    ← 환경변수로 포트를 주입하는 설정 템플릿
 │   └── site/index.html                ← 정적 콘텐츠 (바인드 마운트 실습 대상)
 └── docs/
-    ├── EVALUATION.md                  ← 평가 항목별 답안 (근거 링크 모음)
     └── img/                           ← 스크린샷 (포트 매핑 접속 증거 등)
 ```
 
